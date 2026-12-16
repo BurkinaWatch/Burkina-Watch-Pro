@@ -15,15 +15,30 @@ import { isProtectedAdminEmail } from "./adminConfig";
 
 // Désactivé en production Railway pour éviter le crash OIDC
 const isProduction = process.env.NODE_ENV === "production" && !process.env.REPL_ID;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getSessionCookieOptions(
+  env: { NODE_ENV?: string; REPL_ID?: string } = process.env,
+): session.CookieOptions & { partitioned?: boolean } {
+  const isReplitPreview = Boolean(env.REPL_ID);
+  return {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production" || isReplitPreview,
+    sameSite: isReplitPreview ? "none" : "lax",
+    maxAge: SESSION_TTL_MS,
+    // Replit previews render in a cross-site iframe. CHIPS lets the browser
+    // retain this secure session cookie in that partitioned context.
+    ...(isReplitPreview ? { partitioned: true } : {}),
+  };
+}
 
 export function getSession() {
   assertProductionSecurityConfiguration();
-  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: getDatabaseUrl(),
     createTableIfMissing: false,
-    ttl: sessionTtl,
+    ttl: SESSION_TTL_MS,
     tableName: "sessions",
   });
   return session({
@@ -31,12 +46,7 @@ export function getSession() {
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production" || !!process.env.REPL_ID,
-      sameSite: process.env.REPL_ID ? "none" : "lax",
-      maxAge: sessionTtl,
-    },
+    cookie: getSessionCookieOptions(),
   });
 }
 

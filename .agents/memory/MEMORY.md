@@ -23,3 +23,4 @@
 - [Catalogues locaux et OSM](station-source-fallback.md) — OSM complète les catalogues BurkinaWatch; une synchronisation vide ne doit pas rendre la liste vide.
 - [Requêtes Overpass](overpass-user-agent.md) — un User-Agent explicite est nécessaire pour éviter les refus 406/429 des endpoints publics.
 - [Packs Git temporaires abandonnés](stale-git-temporary-packs.md) — des checkpoints interrompus peuvent laisser de gros `tmp_pack_*` dans `.git`; vérifier qu’ils sont anciens et qu’aucun Git ne tourne avant nettoyage.
+- [Sessions dans les previews intégrées](replit-preview-session-cookies.md) — les cookies d’authentification des previews Replit doivent être partitionnés pour survivre dans l’iframe.
