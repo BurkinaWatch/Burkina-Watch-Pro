@@ -27,3 +27,46 @@ export interface MobileSessionsResponse {
   sessions: MobileSession[];
 }
 
+export type PracticalConfirmationRequestAction = typeof PracticalConfirmationRequestAction[keyof typeof PracticalConfirmationRequestAction];
+
+
+export const PracticalConfirmationRequestAction = {
+  confirm: 'confirm',
+  report: 'report',
+  contest: 'contest',
+} as const;
+
+/**
+ * Provide exactly one target ID, as validated by the API.
+ */
+export interface PracticalConfirmationRequest {
+  offerId?: string;
+  signalementId?: string;
+  action: PracticalConfirmationRequestAction;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  comment?: string | null;
+}
+
+export type PracticalConfirmationSummaryState = typeof PracticalConfirmationSummaryState[keyof typeof PracticalConfirmationSummaryState];
+
+
+export const PracticalConfirmationSummaryState = {
+  confirmed: 'confirmed',
+  reported: 'reported',
+  contested: 'contested',
+  mixed: 'mixed',
+  unknown: 'unknown',
+} as const;
+
+export interface PracticalConfirmationSummary {
+  confirm: number;
+  report: number;
+  contest: number;
+  /** @nullable */
+  currentAction: string | null;
+  state: PracticalConfirmationSummaryState;
+}
+

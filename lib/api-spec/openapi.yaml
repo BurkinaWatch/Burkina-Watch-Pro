@@ -58,6 +58,32 @@ paths:
                 $ref: "#/components/schemas/MobileSessionsResponse"
         "401":
           description: Authentication required
+  /pratique/confirmations:
+    post:
+      operationId: recordPracticalConfirmation
+      tags: [pratique]
+      summary: Record a confirmation, report, or contestation for an offer or signal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PracticalConfirmationRequest"
+      responses:
+        "200":
+          description: Updated community confirmation summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticalConfirmationSummary"
+        "400":
+          description: Invalid action or target
+        "401":
+          description: Authentication required
+        "404":
+          description: Offer or signal not found
 components:
   securitySchemes:
     bearerAuth:
@@ -114,4 +140,42 @@ components:
             $ref: "#/components/schemas/MobileSession"
       required:
         - sessions
+    PracticalConfirmationRequest:
+      type: object
+      additionalProperties: false
+      description: Provide exactly one target ID, as validated by the API.
+      properties:
+        offerId:
+          type: string
+        signalementId:
+          type: string
+        action:
+          type: string
+          enum: [confirm, report, contest]
+        comment:
+          type: [string, "null"]
+          maxLength: 500
+      required:
+        - action
+    PracticalConfirmationSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        confirm:
+          type: integer
+        report:
+          type: integer
+        contest:
+          type: integer
+        currentAction:
+          type: [string, "null"]
+        state:
+          type: string
+          enum: [confirmed, reported, contested, mixed, unknown]
+      required:
+        - confirm
+        - report
+        - contest
+        - currentAction
+        - state
 

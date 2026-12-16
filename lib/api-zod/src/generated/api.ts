@@ -40,3 +40,26 @@ export const GetMobileSessionsResponse = zod.object({
 })
 
 
+/**
+ * @summary Record a confirmation, report, or contestation for an offer or signal
+ */
+export const recordPracticalConfirmationBodyCommentMax = 500;
+
+
+
+export const RecordPracticalConfirmationBody = zod.object({
+  "offerId": zod.string().optional(),
+  "signalementId": zod.string().optional(),
+  "action": zod.enum(['confirm', 'report', 'contest']),
+  "comment": zod.string().max(recordPracticalConfirmationBodyCommentMax).nullish()
+}).describe('Provide exactly one target ID, as validated by the API.')
+
+export const RecordPracticalConfirmationResponse = zod.object({
+  "confirm": zod.number().int(),
+  "report": zod.number().int(),
+  "contest": zod.number().int(),
+  "currentAction": zod.string().nullable(),
+  "state": zod.enum(['confirmed', 'reported', 'contested', 'mixed', 'unknown'])
+})
+
+

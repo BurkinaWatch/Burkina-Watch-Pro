@@ -1,12 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRecordPracticalConfirmation, type PracticalConfirmationSummary } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/Screen';
 import { SectionTitle } from '@/components/Brand';
 import { requestJson } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { practicalCategories, practicalQuickLinks, type PracticalItem } from '@/lib/practicalNavigation';
 import { buildPracticalRoute, parsePracticalSearch, practicalFilterLabel } from '@/lib/practicalSearch';
 import { readPracticalSearches, savePracticalSearch } from '@/lib/storage';
@@ -108,9 +110,162 @@ function PracticalLink({
   );
 }
 
+function PracticalConfirmationActions({
+  offerId,
+  signalementId,
+  initialSummary,
+  isAuthenticated,
+  isAuthLoading,
+  onConnect,
+}: {
+  offerId?: string;
+  signalementId?: string;
+  initialSummary?: PracticalConfirmationSummary;
+  isAuthenticated: boolean;
+  isAuthLoading: boolean;
+  onConnect: () => void;
+}) {
+  const colors = useColors();
+  const queryClient = useQueryClient();
+  const [updatedSummary, setUpdatedSummary] = useState<PracticalConfirmationSummary | null>(null);
+  const summary = updatedSummary || initialSummary || {
+    confirm: 0,
+    report: 0,
+    contest: 0,
+    currentAction: null,
+    state: 'unknown',
+  };
+  const [feedback, setFeedback] = useState('');
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const mutation = useRecordPracticalConfirmation({
+    mutation: {
+      onSuccess: (nextSummary) => {
+        setUpdatedSummary(nextSummary);
+        setFeedback('Votre avis a été enregistré.');
+        void queryClient.invalidateQueries({ queryKey: ['mobile-pratique-offers'] });
+        void queryClient.invalidateQueries({ queryKey: ['mobile-pratique-signals'] });
+      },
+      onError: (error) => {
+        const status = error && typeof error === 'object' && 'status' in error
+          ? error.status
+          : undefined;
+        if (status === 401) {
+          setNeedsLogin(true);
+          setFeedback('Votre session a expiré. Reconnectez-vous pour participer.');
+          return;
+        }
+        setFeedback(error instanceof Error ? error.message : 'Impossible d’enregistrer votre avis. Réessayez.');
+      },
+    },
+  });
+
+  const submit = (action: 'confirm' | 'report' | 'contest') => {
+    if (!isAuthenticated || mutation.isPending) return;
+    setFeedback('');
+    mutation.mutate({
+      data: {
+        ...(offerId ? { offerId } : { signalementId }),
+        action,
+      },
+    });
+  };
+
+  const stateLabel = summary.state === 'mixed'
+    ? 'Avis partagés · à vérifier auprès de la source'
+    : summary.state === 'confirmed'
+      ? 'Confirmée par la communauté · à vérifier auprès de la source'
+      : summary.state === 'reported'
+        ? 'Information signalée · à vérifier auprès de la source'
+        : summary.state === 'contested'
+          ? 'Information contestée · à vérifier auprès de la source'
+          : null;
+
+  return (
+    <View style={[styles.confirmationActions, { borderTopColor: colors.border }]} testID="mobile-practical-confirmation-actions">
+      {stateLabel ? <Text style={[styles.confirmationState, { color: colors.mutedForeground }]}>{stateLabel}</Text> : null}
+      {isAuthLoading ? (
+        <Text style={[styles.confirmationHint, { color: colors.mutedForeground }]}>Vérification de la connexion…</Text>
+      ) : isAuthenticated && !needsLogin ? (
+        <>
+          <View style={styles.confirmationButtons}>
+            {([
+              { action: 'confirm', label: 'Confirmer', icon: 'check', count: summary.confirm },
+              { action: 'report', label: 'Signaler', icon: 'flag', count: summary.report },
+              { action: 'contest', label: 'Contester', icon: 'alert-triangle', count: summary.contest },
+            ] as const).map(({ action, label, icon, count }) => {
+              const selected = summary.currentAction === action;
+              const actionColor = action === 'report' ? colors.destructive : colors.primary;
+              const selectedBackground = action === 'contest' ? colors.secondary : actionColor;
+              const selectedForeground = action === 'contest' ? colors.secondaryForeground : colors.primaryForeground;
+              const pending = mutation.isPending && mutation.variables?.data.action === action;
+              return (
+                <Pressable
+                  key={action}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label}, ${count} avis`}
+                  accessibilityState={{ disabled: mutation.isPending, selected }}
+                  disabled={mutation.isPending}
+                  onPress={() => submit(action)}
+                  style={({ pressed }) => [
+                    styles.confirmationButton,
+                    {
+                      backgroundColor: selected ? selectedBackground : colors.card,
+                      borderColor: actionColor,
+                      opacity: mutation.isPending || pressed ? 0.65 : 1,
+                    },
+                  ]}
+                  testID={`button-mobile-practical-${action}-${offerId || signalementId}`}
+                >
+                  {pending ? (
+                    <ActivityIndicator size="small" color={selected ? selectedForeground : actionColor} />
+                  ) : (
+                    <Feather name={icon} size={13} color={selected ? selectedForeground : actionColor} />
+                  )}
+                  <Text style={[
+                    styles.confirmationButtonText,
+                    { color: selected ? selectedForeground : actionColor },
+                  ]}>
+                    {label}{count > 0 ? ` · ${count}` : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {feedback ? (
+            <Text style={[styles.confirmationHint, { color: mutation.isError ? colors.destructive : colors.mutedForeground }]} accessibilityLiveRegion="polite">
+              {feedback}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <View style={styles.confirmationLoginRow}>
+          <Text style={[styles.confirmationHint, styles.confirmationLoginCopy, { color: colors.mutedForeground }]}>
+            {needsLogin
+              ? 'Votre session a expiré. Reconnectez-vous pour confirmer, signaler ou contester cette information.'
+              : 'Connectez-vous pour confirmer, signaler ou contester cette information.'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setNeedsLogin(false);
+              onConnect();
+            }}
+            style={[styles.confirmationLoginButton, { borderColor: colors.primary }]}
+            testID={`button-mobile-practical-login-${offerId || signalementId}`}
+          >
+            <Feather name="log-in" size={14} color={colors.primary} />
+            <Text style={[styles.confirmationLoginText, { color: colors.primary }]}>{needsLogin ? 'Se reconnecter' : 'Se connecter'}</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function BurkinaPratiqueScreen() {
   const colors = useColors();
   const router = useRouter();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [query, setQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const normalizedQuery = normalize(query);
@@ -352,6 +507,13 @@ export default function BurkinaPratiqueScreen() {
                 {offer.sourceUrl ? <Pressable onPress={() => openExternalUrl(offer.sourceUrl)}><Text style={[styles.feedLink, { color: colors.primary }]}>Source</Text></Pressable> : null}
               </View>
             ) : null}
+            <PracticalConfirmationActions
+              offerId={String(offer.id)}
+              initialSummary={offer.confirmations}
+              isAuthenticated={isAuthenticated}
+              isAuthLoading={isAuthLoading}
+              onConnect={() => router.push('/connexion')}
+            />
           </View>
         ))}
       </View>
@@ -377,7 +539,13 @@ export default function BurkinaPratiqueScreen() {
               <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>
                 Source : {signal.sourceName || (signal.sourceType === 'OFFICIAL' ? 'Page officielle' : 'Utilisateur BurkinaWatch')} · Publié le {dateLabel(signal.createdAt)}
               </Text>
-              <Text style={[styles.feedNotice, { color: colors.mutedForeground }]}>Les confirmations contradictoires restent à vérifier auprès de la source.</Text>
+              <PracticalConfirmationActions
+                signalementId={String(signal.id)}
+                initialSummary={signal.confirmations}
+                isAuthenticated={isAuthenticated}
+                isAuthLoading={isAuthLoading}
+                onConnect={() => router.push('/connexion')}
+              />
             </View>
           );
         })}
@@ -503,6 +671,16 @@ const styles = StyleSheet.create({
   feedNotice: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
   feedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 2 },
   feedLink: { fontFamily: 'Inter_600SemiBold', fontSize: 11, paddingVertical: 3 },
+  confirmationActions: { borderTopWidth: 1, gap: 8, marginTop: 5, paddingTop: 9 },
+  confirmationState: { fontFamily: 'Inter_500Medium', fontSize: 10, lineHeight: 15 },
+  confirmationButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  confirmationButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexGrow: 1, flexDirection: 'row', gap: 5, justifyContent: 'center', minHeight: 35, minWidth: 90, paddingHorizontal: 8 },
+  confirmationButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
+  confirmationHint: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  confirmationLoginRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  confirmationLoginCopy: { flex: 1, minWidth: 190 },
+  confirmationLoginButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 10, paddingVertical: 8 },
+  confirmationLoginText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   category: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 10, minHeight: 54, paddingHorizontal: 11 },
   categoryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
 });

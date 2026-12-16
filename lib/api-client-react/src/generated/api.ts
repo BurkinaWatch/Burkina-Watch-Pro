@@ -22,11 +22,13 @@ import type {
 import type {
   HealthStatus,
   MobileSessionsResponse,
+  PracticalConfirmationRequest,
+  PracticalConfirmationSummary,
   RevokeMobileSessionsResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -277,4 +279,75 @@ export function useGetMobileSessions<TData = Awaited<ReturnType<typeof getMobile
 
 
 
+
+export const getRecordPracticalConfirmationUrl = () => {
+
+
+
+
+  return `/api/pratique/confirmations`
+}
+
+/**
+ * @summary Record a confirmation, report, or contestation for an offer or signal
+ */
+export const recordPracticalConfirmation = async (practicalConfirmationRequest: PracticalConfirmationRequest, options?: Parameters<typeof customFetch>[1]): Promise<PracticalConfirmationSummary> => {
+
+  return customFetch<PracticalConfirmationSummary>(getRecordPracticalConfirmationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(practicalConfirmationRequest)
+  }
+);}
+
+
+
+
+
+export const getRecordPracticalConfirmationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordPracticalConfirmation>>, TError,{data: BodyType<PracticalConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordPracticalConfirmation>>, TError,{data: BodyType<PracticalConfirmationRequest>}, TContext> => {
+
+const mutationKey = ['recordPracticalConfirmation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordPracticalConfirmation>>, {data: BodyType<PracticalConfirmationRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordPracticalConfirmation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordPracticalConfirmationMutationResult = NonNullable<Awaited<ReturnType<typeof recordPracticalConfirmation>>>
+    export type RecordPracticalConfirmationMutationBody = BodyType<PracticalConfirmationRequest>
+    export type RecordPracticalConfirmationMutationError = ErrorType<void>
+
+    /**
+ * @summary Record a confirmation, report, or contestation for an offer or signal
+ */
+export const useRecordPracticalConfirmation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordPracticalConfirmation>>, TError,{data: BodyType<PracticalConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordPracticalConfirmation>>,
+        TError,
+        {data: BodyType<PracticalConfirmationRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordPracticalConfirmationMutationOptions(options));
+    }
 

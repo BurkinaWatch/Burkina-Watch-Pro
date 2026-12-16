@@ -1,3 +1,5 @@
+import type { PracticalConfirmationSummary } from '@workspace/api-client-react';
+
 export type PracticalFeedOffer = {
   id: string | number;
   title: string;
@@ -17,6 +19,7 @@ export type PracticalFeedOffer = {
   endsAt?: string | Date | null;
   phone?: string | null;
   whatsapp?: string | null;
+  confirmations?: PracticalConfirmationSummary;
 };
 
 export type PracticalFeedSignal = {
@@ -31,6 +34,7 @@ export type PracticalFeedSignal = {
   freshnessExpiresAt?: string | Date | null;
   localisation?: string | null;
   createdAt?: string | Date | null;
+  confirmations?: PracticalConfirmationSummary;
 };
 
 export type PublicPracticalItem = {
