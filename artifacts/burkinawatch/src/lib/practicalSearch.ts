@@ -104,6 +104,21 @@ const intentRules: IntentRule[] = [
       'epicerie',
       'chaussure',
       'chaussures',
+      'sac',
+      'cartable',
+      'vêtement',
+      'vetement',
+      'ordinateur',
+      'coiffeur',
+      'coiffeuse',
+      'coiffure',
+      'couturier',
+      'couturière',
+      'couturiere',
+      'plombier',
+      'électricien',
+      'electricien',
+      'menuisier',
       'nike',
       'commerce',
       'boutique',
@@ -111,7 +126,16 @@ const intentRules: IntentRule[] = [
     ],
     searchTerms: ['acheter', 'achat', 'payer', 'commerce', 'boutique', 'magasin'],
   },
-  { key: 'commerces', href: '/boutiques', label: 'Commerces & artisans', family: 'achat', familyLabel: 'Achat', explorerType: 'shop', terms: ['acheter', 'achat', 'ciment', 'matériaux', 'materiaux', 'boutique', 'magasin', 'plombier', 'artisan'] },
+  {
+    key: 'commerces',
+    href: '/boutiques',
+    label: 'Commerces & artisans',
+    family: 'achat',
+    familyLabel: 'Achat',
+    explorerType: 'shop',
+    terms: ['acheter', 'achat', 'ciment', 'matériaux', 'materiaux', 'boutique', 'magasin', 'plombier', 'artisan', 'coiffeur', 'coiffeuse', 'coiffure', 'couturier', 'couturière', 'couturiere', 'électricien', 'electricien', 'menuisier'],
+    searchTerms: ['acheter', 'achat', 'payer', 'cherche', 'cherchons', 'recherche', 'recherchez', 'trouve', 'trouver', 'veux', 'voudrais', 'besoin', 'vais'],
+  },
   { key: 'hebergement', href: '/hotels', label: 'Hôtels & auberges', family: 'hebergement', familyLabel: 'Hébergement', explorerType: 'hotel', terms: ['chambre', 'hôtel', 'hotel', 'auberge', 'hébergement', 'hebergement', 'dormir'] },
   { key: 'administration', href: '/mairies-prefectures', label: 'Mairies & préfectures', family: 'administration', familyLabel: 'Administration', explorerType: 'townhall', terms: ['administration', 'administratif', 'mairie', 'préfecture', 'prefecture', 'service public'] },
   { key: 'telecoms', href: '/telephonie', label: 'Télécoms', family: 'telecoms', familyLabel: 'Télécoms', explorerType: 'mobile_phone', terms: ['télécom', 'telecom', 'téléphonie', 'telephonie', 'réseau', 'sim', 'internet'] },
@@ -142,7 +166,7 @@ function removeSearchNoise(query: string, rule?: IntentRule) {
     searchText = searchText.replace(normalizePracticalSearch(term), ' ');
   }
   return searchText
-    .replace(/\b(je|j|cherche|cherchons|veux|veut|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|pres de|autour|besoin|urgent|urgence|moins|max|budget|tel|type)\b/g, ' ')
+    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|max|budget|tel|type|pourrais)\b/g, ' ')
     .replace(/\b\d[\d\s.]*\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -173,7 +197,13 @@ export function parsePracticalSearch(value: string): PracticalSearchIntent {
     }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index);
-  const best = ranked[0]?.rule;
+  let best: IntentRule | undefined = ranked[0]?.rule;
+  if (!best) {
+    const hasCommercialRequest = /\b(cherche|cherchons|recherche|recherchez|trouve|trouver|acheter|achete|achete|veux|voudrais|besoin)\b/.test(query);
+    if (hasCommercialRequest && removeSearchNoise(query)) {
+      best = intentRules.find((rule) => rule.key === 'commerces');
+    }
+  }
   const searchText = removeSearchNoise(query, best);
 
   return {

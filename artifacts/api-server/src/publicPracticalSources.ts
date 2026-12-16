@@ -1,5 +1,6 @@
 import Parser from "rss-parser";
 import { fetchConnectedFacebookPagePosts } from "./facebookPratiqueService";
+import { logger } from "./lib/logger";
 
 export type PublicPracticalSourceConfig = {
   name: string;
@@ -74,6 +75,22 @@ function stripHtml(value: unknown): string {
     .trim();
 }
 
+function searchableValue(value: unknown, depth = 0): string {
+  if (depth > 3 || value == null) return "";
+  if (typeof value === "string" || typeof value === "number") return String(value).trim();
+  if (Array.isArray(value)) {
+    return value.slice(0, 40).map((entry) => searchableValue(entry, depth + 1)).filter(Boolean).join(", ");
+  }
+  if (typeof value === "object") {
+    return Object.values(value as Record<string, unknown>)
+      .slice(0, 40)
+      .map((entry) => searchableValue(entry, depth + 1))
+      .filter(Boolean)
+      .join(", ");
+  }
+  return "";
+}
+
 function normalize(value: string): string {
   return value
     .normalize("NFD")
@@ -81,9 +98,34 @@ function normalize(value: string): string {
     .toLocaleLowerCase("fr-FR");
 }
 
+const FRENCH_SEARCH_STOP_WORDS = new Set([
+  "je", "j", "cherche", "cherchons", "recherche", "recherchez", "trouve", "trouver",
+  "vais", "va", "veux", "veut", "voudrais", "acheter", "achete", "achète", "achat",
+  "une", "un", "des", "du", "de", "la", "le", "les", "pour", "ou", "où", "a", "à",
+  "au", "aux", "moi", "mon", "ma", "mes", "ce", "cette", "cet", "dans", "sur",
+  "maintenant", "soir", "aujourd", "hui", "disponible", "disponibles", "ouvert",
+  "ouverte", "ouverts", "ouvertes", "garde", "proche", "près", "pres", "autour",
+  "besoin", "avec", "chez", "s il", "sil", "vous", "me", "m", "pourrais",
+]);
+
+function searchTerms(value: string): string[] {
+  return normalize(value)
+    .split(/[\s,;.!?]+/)
+    .filter((term) => term.length > 1 && !FRENCH_SEARCH_STOP_WORDS.has(term));
+}
+
 function numberValue(value: unknown): number | null {
   const parsed = Number.parseFloat(text(value).replace(",", "."));
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function safeExternalUrl(value: string, fallback: string): string {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.toString() : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function validSourceUrl(rawUrl: string): URL | null {
@@ -141,8 +183,18 @@ function recordValue(record: Record<string, unknown>, ...keys: string[]): string
 }
 
 function coordinates(record: Record<string, unknown>): [number, number] | null {
-  const latitude = numberValue(record.latitude ?? record.lat ?? record["geo:lat"] ?? record["geo_lat"]);
-  const longitude = numberValue(record.longitude ?? record.lng ?? record.lon ?? record["geo:long"] ?? record["geo_lng"]);
+  const location = record.coordinates ?? record.gps ?? record.geo;
+  const nested = location && typeof location === "object" && !Array.isArray(location)
+    ? location as Record<string, unknown>
+    : {};
+  const latitude = numberValue(
+    record.latitude ?? record.lat ?? record.gpsLatitude ?? record.gps_latitude ?? record.gps_lat ?? record["geo:lat"] ?? record["geo_lat"]
+    ?? nested.latitude ?? nested.lat,
+  );
+  const longitude = numberValue(
+    record.longitude ?? record.lng ?? record.lon ?? record.gpsLongitude ?? record.gps_longitude ?? record.gps_lng ?? record["geo:long"] ?? record["geo_lng"]
+    ?? nested.longitude ?? nested.lng ?? nested.lon,
+  );
   if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
   return [latitude, longitude];
 }
@@ -154,8 +206,21 @@ function sourceItem(
 ): { item: PublicPracticalItem; place: PublicPracticalPlace | null } {
   const now = new Date().toISOString();
   const title = recordValue(raw, "title", "name", "label") || `${source.name} — information ${index + 1}`;
-  const description = stripHtml(recordValue(raw, "description", "summary", "content", "content:encoded", "text"));
-  const sourceUrl = recordValue(raw, "url", "link", "website") || source.url;
+  const baseDescription = stripHtml(recordValue(raw, "description", "summary", "content", "content:encoded", "text"));
+  const catalog = {
+    products: stripHtml(searchableValue(raw.products ?? raw.product ?? raw.catalog ?? raw.catalogue ?? raw.listings)),
+    services: stripHtml(searchableValue(raw.services ?? raw.service)),
+    keywords: stripHtml(searchableValue(raw.keywords ?? raw.keyWords ?? raw.motsCles ?? raw.mots_cles ?? raw.tags)),
+    category: stripHtml(searchableValue(raw.category ?? raw.categories ?? raw.businessType)),
+  };
+  const catalogDescription = [
+    catalog.products ? `Produits : ${catalog.products}` : "",
+    catalog.services ? `Services : ${catalog.services}` : "",
+    catalog.keywords ? `Mots-clés : ${catalog.keywords}` : "",
+    catalog.category ? `Catégorie : ${catalog.category}` : "",
+  ].filter(Boolean).join(" · ");
+  const description = [baseDescription, catalogDescription].filter(Boolean).join(" · ");
+  const sourceUrl = safeExternalUrl(recordValue(raw, "storeUrl", "shopUrl", "url", "link", "website"), source.url);
   const externalId = recordValue(raw, "id", "guid", "externalId") || sourceUrl || `${source.name}-${index}`;
   const id = `public-${normalize(source.name).replace(/[^a-z0-9]+/g, "-")}-${normalize(externalId).replace(/[^a-z0-9]+/g, "-").slice(-80)}`;
   const publishedAt = recordValue(raw, "publishedAt", "published", "pubDate", "isoDate", "date") || null;
@@ -173,12 +238,13 @@ function sourceItem(
 
   const address = recordValue(raw, "address", "adresse", "location");
   const telephone = recordValue(raw, "telephone", "phone", "tel");
-  const website = recordValue(raw, "website", "site", "url") || null;
+  const website = safeExternalUrl(recordValue(raw, "storeUrl", "shopUrl", "website", "site", "url", "link"), sourceUrl) || null;
+  const category = catalog.category || recordValue(raw, "placeType", "type", "category");
   const place: PublicPracticalPlace = {
     id,
     osmId: `public:${source.name}:${externalId}`,
     osmType: "public",
-    placeType: recordValue(raw, "placeType", "type", "category") || source.defaultPlaceType || "shop",
+    placeType: category || source.defaultPlaceType || "shop",
     name: title,
     latitude: String(point[0]),
     longitude: String(point[1]),
@@ -196,6 +262,8 @@ function sourceItem(
       sourceUrl,
       sourceName: source.name,
       externalId,
+      ...catalog,
+      ...(catalogDescription ? { catalog: catalogDescription } : {}),
       ...(recordValue(raw, "brand") ? { brand: recordValue(raw, "brand") } : {}),
     },
     source: `PUBLIC:${source.name}`,
@@ -235,7 +303,13 @@ async function fetchSource(source: PublicPracticalSourceConfig): Promise<PublicS
     const records = Array.isArray(payload)
       ? payload
       : payload && typeof payload === "object"
-        ? ((payload as Record<string, unknown>).items || (payload as Record<string, unknown>).results || (payload as Record<string, unknown>).places || [])
+        ? ((payload as Record<string, unknown>).items
+          || (payload as Record<string, unknown>).results
+          || (payload as Record<string, unknown>).places
+          || (payload as Record<string, unknown>).shops
+          || (payload as Record<string, unknown>).stores
+          || (payload as Record<string, unknown>).data
+          || [])
         : [];
     if (Array.isArray(records)) {
       rawItems.push(...records.filter((record): record is Record<string, unknown> => Boolean(record) && typeof record === "object").slice(0, MAX_ITEMS_PER_SOURCE));
@@ -260,9 +334,9 @@ export async function fetchPublicPracticalSources(search = "") {
   const [rssResults, facebookResult] = await Promise.all([
     sources.length ? Promise.allSettled(sources.map((source) => fetchSource(source))) : Promise.resolve([]),
     fetchConnectedFacebookPagePosts(search).catch((error) => {
-      console.error(
-        "[PUBLIC SOURCES] Erreur de synchronisation des pages Facebook:",
-        error instanceof Error ? error.message : "erreur inconnue",
+      logger.warn(
+        { err: error instanceof Error ? error.message : "erreur inconnue" },
+        "Erreur de synchronisation des pages Facebook",
       );
       return { items: [], sources: [] };
     }),
@@ -270,7 +344,7 @@ export async function fetchPublicPracticalSources(search = "") {
 
   const places = rssResults.flatMap((result) => result.status === "fulfilled" ? result.value.places : []);
   const rssItems = rssResults.flatMap((result) => result.status === "fulfilled" ? result.value.items : []);
-  const terms = normalize(search).split(/\s+/).filter((term) => term.length > 1);
+  const terms = searchTerms(search);
   const matches = (value: string) => !terms.length || terms.every((term) => normalize(value).includes(term));
 
   const filteredRssItems = rssItems.filter((item) => matches([item.title, item.description, item.sourceName].join(" ")));
@@ -281,7 +355,14 @@ export async function fetchPublicPracticalSources(search = "") {
   });
 
   return {
-    places: places.filter((place) => matches([place.name, place.address, JSON.stringify(place.tags)].filter(Boolean).join(" "))),
+    places: places.filter((place) => matches([
+      place.name,
+      place.address,
+      place.quartier,
+      place.ville,
+      place.region,
+      JSON.stringify(place.tags),
+    ].filter(Boolean).join(" "))),
     items: combinedItems,
     sources: [
       ...facebookResult.sources,

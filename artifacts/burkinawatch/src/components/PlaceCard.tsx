@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Phone, Clock, Globe, Mail, ExternalLink, Locate, Activity, ShieldCheck, UtensilsCrossed, Star, DollarSign, Share2, MessageCircle, Camera, Pencil, AlertTriangle } from "lucide-react";
+import { MapPin, Phone, Clock, Globe, Mail, ExternalLink, Locate, Activity, ShieldCheck, UtensilsCrossed, Star, DollarSign, Share2, MessageCircle, Camera, Pencil, AlertTriangle, ShoppingBag } from "lucide-react";
 import type { Place } from "@shared/schema";
 import { SourceBadge } from "./SourceBadge";
 import { LocationValidator } from "./LocationValidator";
@@ -76,10 +76,14 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
   const description = tags.description || null;
 
   // Nom de l'établissement pour la source si c'est une donnée enrichie
-  const sourceName = place.source && place.source !== "OSM" && place.source !== "Fallback" && place.source !== "OpenStreetMap" ? place.source : "DATABASE";
+  const sourceName = place.source?.startsWith("PUBLIC:")
+    ? place.source.slice("PUBLIC:".length)
+    : place.source && place.source !== "OSM" && place.source !== "Fallback" && place.source !== "OpenStreetMap"
+      ? place.source
+      : "DATABASE";
 
   const imageUrl = place.imageUrl || tags.photoUrl || tags.image || tags.photo || tags["image:url"] || null;
-  const website = tags.website || tags["contact:website"] || null;
+  const website = place.website || tags.website || tags["contact:website"] || tags.sourceUrl || null;
   const email = tags.email || tags["contact:email"] || null;
   const phone = place.telephone || tags.phone || tags["contact:phone"] || tags["phone:mobile"] || null;
   const openingHours = place.horaires || tags.opening_hours || tags["service_times"] || null;
@@ -88,6 +92,9 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
   const mobileMoneyStatus = getCurrentMobileMoneyStatus(tags);
   const budget = tags.budget || tags.price || tags.priceRange || null;
   const listedServices = tags.services || tags.service || null;
+  const listedProducts = tags.products || tags.product || null;
+  const isPublicSource = place.source?.startsWith("PUBLIC:");
+  const sourceLabel = isPublicSource ? place.source.slice("PUBLIC:".length) : null;
   const approvedContributions = place.placeContributions || [];
   const approvedContributionMedia = approvedContributions.flatMap((contribution) =>
     contribution.contributionType === "place_media" && Array.isArray(contribution.medias)
@@ -266,6 +273,13 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
           </div>
         )}
 
+        {listedProducts && (
+          <div className="flex items-start gap-2 text-sm text-muted-foreground">
+            <ShoppingBag className="w-4 h-4 flex-shrink-0 text-primary/70" />
+            <span className="text-xs line-clamp-2">Produits : {String(listedProducts)}</span>
+          </div>
+        )}
+
         {mobileMoneyStatus && (
           <div className={`flex items-start gap-2 rounded-md border p-2 text-xs ${
             mobileMoneyStatus.tone === "available"
@@ -361,7 +375,7 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
               className="text-primary hover:underline truncate"
               data-testid={`link-website-${place.id}`}
             >
-              {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+              {sourceLabel ? `Voir la boutique ${sourceLabel}` : website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
             </a>
           </div>
         )}

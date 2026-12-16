@@ -92,8 +92,9 @@ export function PratiqueExplorer({ initialType = "pharmacy", searchTerm = "", in
   }, [initialType]);
 
   const effectiveIntent = useMemo<PracticalSearchIntent>(() => {
-    const parsed = intent || parsePracticalSearch(localSearch);
-    return { ...parsed, searchText: localSearch };
+    const parsedLocalSearch = parsePracticalSearch(localSearch);
+    const parsed = intent || parsedLocalSearch;
+    return { ...parsed, searchText: parsedLocalSearch.searchText };
   }, [intent, localSearch]);
   const hasDirectSearch = Boolean(effectiveIntent.originalQuery.trim());
 

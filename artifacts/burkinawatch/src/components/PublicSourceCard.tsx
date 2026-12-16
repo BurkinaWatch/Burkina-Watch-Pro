@@ -19,6 +19,7 @@ function formatDate(value: string | null) {
 
 export function PublicSourceCard({ item }: { item: PublicSourceItem }) {
   const isFacebook = item.sourceName.toLocaleLowerCase("fr-FR").startsWith("facebook");
+  const isLapelle = item.sourceName.toLocaleLowerCase("fr-FR").includes("lapelle");
   return (
     <Card className="border-sky-900/10" data-testid={`card-public-source-${item.id}`}>
       <CardHeader className="pb-2">
@@ -34,8 +35,8 @@ export function PublicSourceCard({ item }: { item: PublicSourceItem }) {
         <p className="text-sm leading-5 text-muted-foreground">{item.description}</p>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Publié le {formatDate(item.publishedAt)}</span>
-          <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
-            <ExternalLink className="h-3.5 w-3.5" />Voir la source
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline" data-testid={`link-public-source-${item.id}`}>
+            <ExternalLink className="h-3.5 w-3.5" />{isLapelle ? "Voir la boutique Lapelle" : "Voir la source d’origine"}
           </a>
         </div>
         <p className="rounded-md border border-sky-200 bg-sky-50/70 p-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-200">
