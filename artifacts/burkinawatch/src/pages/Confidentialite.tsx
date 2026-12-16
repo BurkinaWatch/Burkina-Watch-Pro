@@ -372,6 +372,49 @@ export default function Confidentialite() {
           </CardContent>
         </Card>
 
+        <Card id="suppression-donnees" className="mb-6 border-red-200 dark:border-red-800/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-3 text-xl">
+              <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
+              </div>
+              10. Demander la suppression de votre compte et de vos données
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-muted-foreground leading-relaxed">
+            <p>
+              Vous pouvez demander à l’équipe BurkinaWatch de supprimer votre compte et les données
+              personnelles qui y sont associées.
+            </p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>Connectez-vous à votre compte BurkinaWatch.</li>
+              <li>
+                Ouvrez <strong className="text-foreground">Profil → Paramètres du compte → Suppression du compte</strong>.
+              </li>
+              <li>
+                Choisissez <strong className="text-foreground">Demander la suppression du compte</strong>,
+                puis confirmez l’envoi.
+              </li>
+            </ol>
+            <p>
+              La demande est envoyée à{" "}
+              <a
+                href="mailto:contact@burkinawatch.com"
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
+                contact@burkinawatch.com
+              </a>{" "}
+              avec l’identifiant du compte et les coordonnées enregistrées pour permettre à l’équipe
+              de vous identifier. L’envoi de la demande ne supprime pas automatiquement le compte.
+            </p>
+            <p>
+              Si vous ne pouvez pas vous connecter, écrivez à cette adresse depuis l’adresse e-mail
+              associée au compte et indiquez les coordonnées utiles à son identification. N’envoyez
+              jamais votre mot de passe ni vos codes de vérification.
+            </p>
+          </CardContent>
+        </Card>
+
         <Card className="border-red-200 dark:border-red-800/40 bg-red-50/50 dark:bg-red-950/20">
           <CardContent className="p-6">
             <div className="flex items-start gap-3">
