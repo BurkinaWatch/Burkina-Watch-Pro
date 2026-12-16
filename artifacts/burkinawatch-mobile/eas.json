@@ -11,7 +11,9 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
+      "autoIncrement": true,
       "android": {
+        "image": "latest",
         "buildType": "apk"
       }
     },
