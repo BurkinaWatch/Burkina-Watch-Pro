@@ -111,6 +111,18 @@ export function normalizePracticalOffers(value: unknown): PracticalFeedOffer[] {
     .map((item) => item as PracticalFeedOffer);
 }
 
+export function practicalOfferStatusLabel(status?: string | null): string {
+  const labels: Record<string, string> = {
+    ACTIVE: 'Active',
+    APPROVED: 'Approuvée',
+    PENDING: 'En attente de validation',
+    UNVERIFIED: 'Non vérifiée',
+    EXPIRED: 'Expirée',
+    CANCELLED: 'Annulée',
+  };
+  return labels[status || 'UNVERIFIED'] || status || 'Non vérifiée';
+}
+
 export async function fetchPracticalOffers(
   requestJson: (path: string) => Promise<unknown>,
   path: string,
