@@ -1390,8 +1390,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         limit: limit ? parseInt(limit as string) : 50, // Limite par défaut de 50 pour réduire la charge
       });
 
-      // Ajouter les headers de cache
-      res.set('Cache-Control', 'public, max-age=300'); // Cache 5 minutes
+      // Ajouter les headers de cache (jamais de cache sur les requêtes de modération authentifiées)
+      res.set(
+        "Cache-Control",
+        isControlledModerationRequest ? "no-store" : "public, max-age=300",
+      );
       res.json(
         isControlledModerationRequest
           ? signalements
@@ -2847,6 +2850,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!["PENDING", "APPROVED", "REJECTED"].includes(status)) {
           return res.status(400).json({ error: "Statut de modération invalide" });
         }
+        res.setHeader("Cache-Control", "no-store");
         res.json(await listPlaceExperienceCandidates(status));
       } catch (error) {
         console.error("Error listing place experience candidates:", error);

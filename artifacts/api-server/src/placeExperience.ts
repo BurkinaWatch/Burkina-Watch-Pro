@@ -665,9 +665,16 @@ export async function getPlaceExperienceContext(placeId: string) {
 }
 
 export async function listPlaceExperienceCandidates(status = "PENDING") {
-  return db.select().from(placeExperienceCandidates)
-    .where(eq(placeExperienceCandidates.status, status))
-    .orderBy(desc(placeExperienceCandidates.createdAt)).limit(100);
+  try {
+    return await db.select().from(placeExperienceCandidates)
+      .where(eq(placeExperienceCandidates.status, status))
+      .orderBy(desc(placeExperienceCandidates.createdAt)).limit(100);
+  } catch (error) {
+    if (isMissingOptionalPlaceExperienceTableError(error)) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 export async function moderatePlaceExperienceCandidate(input: {
