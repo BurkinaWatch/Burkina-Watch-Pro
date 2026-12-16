@@ -18,12 +18,15 @@ function formatDate(value: string | null) {
 }
 
 export function PublicSourceCard({ item }: { item: PublicSourceItem }) {
+  const isFacebook = item.sourceName.toLocaleLowerCase("fr-FR").startsWith("facebook");
   return (
     <Card className="border-sky-900/10" data-testid={`card-public-source-${item.id}`}>
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="text-base leading-tight">{item.title}</CardTitle>
-          <Badge variant="secondary">Source publique</Badge>
+          <Badge variant={isFacebook ? "default" : "secondary"} className={isFacebook ? "bg-sky-700 text-white" : undefined}>
+            {isFacebook ? "Facebook" : "Source publique"}
+          </Badge>
         </div>
         <p className="text-xs text-muted-foreground">Source : {item.sourceName}</p>
       </CardHeader>

@@ -115,6 +115,19 @@ import { CINEMAS_INFO, RECENT_FILMS } from "../cineData";
 import { fetchEvents, clearEventsCache } from "../eventsService";
 import { overpassService } from "../overpassService";
 import { fetchPublicPracticalSources } from "../publicPracticalSources";
+import {
+  buildFacebookAuthorizeUrl,
+  clearFacebookPostsCache,
+  createFacebookOAuthState,
+  disconnectFacebookPage,
+  exchangeFacebookCodeAndSavePages,
+  fetchConnectedFacebookPagePosts,
+  getFacebookOAuthConfigStatus,
+  listConnectedFacebookPages,
+  resolveFacebookCallbackUrl,
+  sanitizeReturnTo,
+  verifyFacebookOAuthState,
+} from "../facebookPratiqueService";
 import { dataMigrationService } from "../dataMigrationService";
 import { BOUTIQUES_DATA } from "../boutiquesData";
 import { PHARMACIES_DATA } from "../pharmaciesData";
@@ -1532,11 +1545,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const search = typeof req.query.search === "string" ? req.query.search.slice(0, 160) : "";
       const result = await fetchPublicPracticalSources(search);
-      res.set("Cache-Control", "public, max-age=300");
+      res.set("Cache-Control", "public, max-age=120");
       res.json(result);
     } catch (error) {
       console.error("Error fetching public practical sources:", error instanceof Error ? error.message : error);
       res.status(502).json({ error: "Les sources publiques sont temporairement indisponibles", places: [], items: [], sources: [] });
+    }
+  });
+
+  app.get("/api/pratique/facebook/status", async (req, res) => {
+    try {
+      const config = getFacebookOAuthConfigStatus(req);
+      const { pages, schemaAvailable } = await listConnectedFacebookPages();
+      res.set("Cache-Control", "no-store");
+      res.json({
+        configured: config.configured,
+        appIdFormatValid: config.appIdFormatValid,
+        callbackUrl: config.callbackUrl,
+        schemaAvailable,
+        pages,
+      });
+    } catch (error) {
+      console.error("Error fetching Facebook sources status:", error instanceof Error ? error.message : error);
+      res.status(500).json({ error: "Impossible de vérifier l'état des pages Facebook." });
+    }
+  });
+
+  app.get("/api/auth/facebook/start", async (req, res) => {
+    const returnTo = sanitizeReturnTo(req.query.returnTo, "/burkina-pratique");
+    const userId = getAuthenticatedUserId(req);
+    if (!userId) {
+      return res.redirect(`/connexion?redirect=${encodeURIComponent(returnTo)}`);
+    }
+
+    const config = getFacebookOAuthConfigStatus(req);
+    if (!config.configured) {
+      const sep = returnTo.includes("?") ? "&" : "?";
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent("Les identifiants Facebook ne sont pas configurés sur le serveur.")}`);
+    }
+    if (!config.appIdFormatValid) {
+      const sep = returnTo.includes("?") ? "&" : "?";
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent("FACEBOOK_CLIENT_ID doit contenir uniquement les chiffres de l'Identifiant de l'app Meta.")}`);
+    }
+
+    try {
+      const state = createFacebookOAuthState(userId, returnTo);
+      const authorizeUrl = buildFacebookAuthorizeUrl(config.callbackUrl, state);
+      return res.redirect(authorizeUrl);
+    } catch (error) {
+      const sep = returnTo.includes("?") ? "&" : "?";
+      const reason = error instanceof Error ? error.message : "Impossible de démarrer la connexion Facebook.";
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent(reason)}`);
+    }
+  });
+
+  app.get("/api/auth/facebook/callback", async (req, res) => {
+    const rawState = typeof req.query.state === "string" ? req.query.state : "";
+    const verifiedState = verifyFacebookOAuthState(rawState);
+    const returnTo = verifiedState?.returnTo || "/burkina-pratique";
+    const sep = returnTo.includes("?") ? "&" : "?";
+
+    const metaError = typeof req.query.error === "string" ? req.query.error : "";
+    if (metaError) {
+      const description =
+        typeof req.query.error_description === "string" && req.query.error_description.trim()
+          ? req.query.error_description.trim().slice(0, 200)
+          : "Autorisation Facebook annulée ou refusée.";
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent(description)}`);
+    }
+
+    if (!verifiedState) {
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent("Session de connexion Facebook expirée ou invalide. Réessayez.")}`);
+    }
+
+    const currentUserId = getAuthenticatedUserId(req);
+    if (!currentUserId || currentUserId !== verifiedState.userId) {
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent("Veuillez rester connecté à votre compte BurkinaWatch pendant l'autorisation Facebook.")}`);
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code.trim() : "";
+    if (!code) {
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent("Code d'autorisation Facebook manquant.")}`);
+    }
+
+    try {
+      const callbackUrl = resolveFacebookCallbackUrl(req);
+      const { connectedPages } = await exchangeFacebookCodeAndSavePages({
+        code,
+        callbackUrl,
+        userId: currentUserId,
+      });
+      clearFacebookPostsCache();
+
+      if (!connectedPages.length) {
+        return res.redirect(`${returnTo}${sep}fb_status=no_pages`);
+      }
+
+      return res.redirect(`${returnTo}${sep}fb_status=connected&fb_pages=${connectedPages.length}`);
+    } catch (error) {
+      console.error("[FACEBOOK OAUTH] Callback error:", error instanceof Error ? error.message : error);
+      const reason = error instanceof Error ? error.message.slice(0, 200) : "Échec de la connexion Facebook.";
+      return res.redirect(`${returnTo}${sep}fb_status=error&fb_reason=${encodeURIComponent(reason)}`);
+    }
+  });
+
+  app.post("/api/pratique/facebook/sync", isAuthenticated, signalementMutationLimiter, async (_req, res) => {
+    try {
+      clearFacebookPostsCache();
+      const postsResult = await fetchConnectedFacebookPagePosts("");
+      const { pages } = await listConnectedFacebookPages();
+      res.json({
+        syncedPages: pages.length,
+        itemCount: postsResult.items.length,
+        pages,
+      });
+    } catch (error) {
+      console.error("Error syncing Facebook pages:", error instanceof Error ? error.message : error);
+      res.status(500).json({ error: "Impossible de synchroniser les publications Facebook." });
+    }
+  });
+
+  app.delete("/api/pratique/facebook/pages/:pageId", isAuthenticated, signalementMutationLimiter, async (req: any, res) => {
+    try {
+      const pageId = String(req.params.pageId || "").trim();
+      if (!pageId) {
+        return res.status(400).json({ error: "Identifiant de page invalide." });
+      }
+      const userId = getAuthenticatedUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Connexion requise." });
+      }
+      const result = await disconnectFacebookPage({
+        pageId,
+        userId,
+        userRole: typeof req.user?.role === "string" ? req.user.role : undefined,
+      });
+      if (result.forbidden) {
+        return res.status(403).json({ error: "Vous ne pouvez déconnecter que les pages que vous avez ajoutées." });
+      }
+      if (!result.deleted) {
+        return res.status(404).json({ error: "Page Facebook introuvable." });
+      }
+      res.json({ deleted: true, pageId });
+    } catch (error) {
+      console.error("Error disconnecting Facebook page:", error instanceof Error ? error.message : error);
+      res.status(500).json({ error: "Impossible de déconnecter cette page Facebook." });
     }
   });
 

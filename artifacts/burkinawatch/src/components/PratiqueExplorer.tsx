@@ -11,6 +11,7 @@ import { PlaceCard } from "@/components/PlaceCard";
 import { OfferCard } from "@/components/OfferCard";
 import { PracticalSignalCard } from "@/components/PracticalSignalCard";
 import { PublicSourceCard, type PublicSourceItem } from "@/components/PublicSourceCard";
+import { FacebookSourcesPanel } from "@/components/FacebookSourcesPanel";
 import { offlineStorage } from "@/lib/offlineStorage";
 import {
   filterPracticalPlaces,
@@ -379,15 +380,17 @@ export function PratiqueExplorer({ initialType = "pharmacy", searchTerm = "", in
         {publicSources?.items?.length ? (
           <div className="mt-10" data-testid="practical-public-sources">
             <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-300">Sources publiques</p>
-              <h3 className="mt-1 text-2xl font-bold text-emerald-950 dark:text-emerald-50">Informations externes trouvées</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Ces publications restent séparées des lieux vérifiés et gardent leur lien d’origine.</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-300">Sources publiques &amp; réseaux</p>
+              <h3 className="mt-1 text-2xl font-bold text-emerald-950 dark:text-emerald-50">Publications externes trouvées</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Ces publications (Pages Facebook connectées et sources publiques) restent séparées des lieux vérifiés et gardent leur lien d’origine.</p>
             </div>
             <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {publicSources.items.slice(0, 6).map((item) => <PublicSourceCard key={item.id} item={item} />)}
             </div>
           </div>
         ) : null}
+
+        <FacebookSourcesPanel />
       </div>
     </section>
   );

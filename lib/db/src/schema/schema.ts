@@ -1350,3 +1350,27 @@ export type InsertPlaceExperienceVisit = z.infer<typeof insertPlaceExperienceVis
 export type PlaceExperienceVisit = typeof placeExperienceVisits.$inferSelect;
 export type InsertPlaceExperience = z.infer<typeof insertPlaceExperienceSchema>;
 export type PlaceExperience = typeof placeExperiences.$inferSelect;
+
+// ============================================
+// PAGES FACEBOOK CONNECTÉES (BURKINA PRATIQUE)
+// ============================================
+export const facebookConnectedPages = pgTable("facebook_connected_pages", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  pageId: text("page_id").notNull().unique(),
+  pageName: text("page_name").notNull(),
+  pageUrl: text("page_url"),
+  category: text("category"),
+  encryptedAccessToken: text("encrypted_access_token").notNull(),
+  connectedByUserId: text("connected_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  isActive: boolean("is_active").notNull().default(true),
+  lastSyncedAt: timestamp("last_synced_at"),
+  lastSyncError: text("last_sync_error"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("facebook_connected_pages_active_idx").on(table.isActive, table.updatedAt),
+  index("facebook_connected_pages_user_idx").on(table.connectedByUserId),
+]);
+
+export type FacebookConnectedPage = typeof facebookConnectedPages.$inferSelect;
+export type InsertFacebookConnectedPage = typeof facebookConnectedPages.$inferInsert;

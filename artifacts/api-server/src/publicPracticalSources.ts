@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import { fetchConnectedFacebookPagePosts } from "./facebookPratiqueService";
 
 export type PublicPracticalSourceConfig = {
   name: string;
@@ -255,21 +256,40 @@ async function fetchSource(source: PublicPracticalSourceConfig): Promise<PublicS
 
 export async function fetchPublicPracticalSources(search = "") {
   const sources = configuredSources();
-  if (!sources.length) return { places: [], items: [], sources: [] };
 
-  const results = await Promise.allSettled(sources.map((source) => fetchSource(source)));
-  const places = results.flatMap((result) => result.status === "fulfilled" ? result.value.places : []);
-  const items = results.flatMap((result) => result.status === "fulfilled" ? result.value.items : []);
+  const [rssResults, facebookResult] = await Promise.all([
+    sources.length ? Promise.allSettled(sources.map((source) => fetchSource(source))) : Promise.resolve([]),
+    fetchConnectedFacebookPagePosts(search).catch((error) => {
+      console.error(
+        "[PUBLIC SOURCES] Erreur de synchronisation des pages Facebook:",
+        error instanceof Error ? error.message : "erreur inconnue",
+      );
+      return { items: [], sources: [] };
+    }),
+  ]);
+
+  const places = rssResults.flatMap((result) => result.status === "fulfilled" ? result.value.places : []);
+  const rssItems = rssResults.flatMap((result) => result.status === "fulfilled" ? result.value.items : []);
   const terms = normalize(search).split(/\s+/).filter((term) => term.length > 1);
   const matches = (value: string) => !terms.length || terms.every((term) => normalize(value).includes(term));
 
+  const filteredRssItems = rssItems.filter((item) => matches([item.title, item.description, item.sourceName].join(" ")));
+  const combinedItems = [...facebookResult.items, ...filteredRssItems].sort((a, b) => {
+    const aTime = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+    const bTime = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+    return bTime - aTime;
+  });
+
   return {
     places: places.filter((place) => matches([place.name, place.address, JSON.stringify(place.tags)].filter(Boolean).join(" "))),
-    items: items.filter((item) => matches([item.title, item.description, item.sourceName].join(" "))),
-    sources: sources.map((source, index) => ({
-      name: source.name,
-      url: source.url,
-      status: results[index]?.status === "fulfilled" ? "ok" : "unavailable",
-    })),
+    items: combinedItems,
+    sources: [
+      ...facebookResult.sources,
+      ...sources.map((source, index) => ({
+        name: source.name,
+        url: source.url,
+        status: rssResults[index]?.status === "fulfilled" ? "ok" : "unavailable",
+      })),
+    ],
   };
 }
