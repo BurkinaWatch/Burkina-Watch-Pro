@@ -43,3 +43,8 @@ timeoutMs = 120000
 [nix]
 channel = "stable-25_05"
 packages = ["glib", "nspr", "nss", "dbus", "gradle", "android-tools", "unzip", "jdk17"]
+
+[userenv]
+
+[userenv.shared]
+BURKINAWATCH_PUBLIC_SOURCES = "[{\"name\":\"Lapelle\",\"url\":\"https://lapelle.shop/api/partners/burkina-pratique/shops\",\"format\":\"json\",\"defaultPlaceType\":\"shop\"}]"
