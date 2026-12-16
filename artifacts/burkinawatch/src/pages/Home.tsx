@@ -21,7 +21,7 @@ import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import type { Signalement } from "@shared/schema";
 import heroImage from "@assets/generated_images/Citizens_collaborating_with_smartphones_in_Burkina_68dc35a5.png";
-import logoImage from "@assets/logo-burkinawatch.png";
+import logoImage from "@/assets/logo-burkinawatch.png";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 

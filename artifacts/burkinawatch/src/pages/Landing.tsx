@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield, AlertCircle, Map, Users } from "lucide-react";
-import logo from "@assets/burkina_watch_logo.png";
+import logo from "@/assets/burkina_watch_logo.png";
 import heroImage from "@assets/generated_images/Citizens_collaborating_with_smartphones_in_Burkina_68dc35a5.png";
 import { Footer } from "@/components/Footer";
 
