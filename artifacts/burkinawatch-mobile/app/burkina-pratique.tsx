@@ -18,6 +18,7 @@ import {
   filterPracticalSignals,
   normalizePracticalSignals,
   normalizePublicPracticalSources,
+  practicalOfferStatusLabel,
   practicalFeedPaths,
   practicalPlacesPath,
 } from '@/lib/practicalData';
@@ -28,17 +29,6 @@ function dateLabel(value?: string | Date | null) {
   return Number.isNaN(date.getTime())
     ? 'Date inconnue'
     : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function offerStatusLabel(status?: string | null) {
-  const labels: Record<string, string> = {
-    ACTIVE: 'Active',
-    PENDING: 'En attente de validation',
-    UNVERIFIED: 'Non vérifiée',
-    EXPIRED: 'Expirée',
-    CANCELLED: 'Annulée',
-  };
-  return labels[status || 'UNVERIFIED'] || status || 'Non vérifiée';
 }
 
 function signalLabel(signalType?: string | null) {
@@ -478,7 +468,7 @@ export default function BurkinaPratiqueScreen() {
           <View key={String(offer.id)} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`mobile-pratique-offer-${offer.id}`}>
             <View style={styles.feedTitleRow}>
               <Text style={[styles.feedTitle, { color: colors.foreground }]}>{offer.title}</Text>
-              <Text style={[styles.feedBadge, { color: colors.primary }]}>{offerStatusLabel(offer.status)}</Text>
+              <Text style={[styles.feedBadge, { color: colors.primary }]}>{practicalOfferStatusLabel(offer.status)}</Text>
             </View>
             <Text style={[styles.feedBody, { color: colors.mutedForeground }]}>{offer.description}</Text>
             {offer.price !== null && offer.price !== undefined ? (

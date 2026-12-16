@@ -10,6 +10,7 @@ import {
   resolveRoleForEmail,
 } from "./adminConfig";
 import { registerAdminRoutes } from "./routes/adminRoutes";
+import { registerPracticalOfferRoutes } from "./routes/practicalOfferRoutes";
 import { escapeCsvCell, serializeCsv } from "./adminCsv";
 
 type MockUser = {
@@ -366,6 +367,24 @@ function createTestAdminApp() {
       checkedAt: new Date().toISOString(),
     }),
   });
+  registerPracticalOfferRoutes(app, {
+    storage: {
+      async getOffers(filters?: { status?: string }) {
+        return Array.from(offersMap.values()).filter(
+          (offer) => !filters?.status || offer.status === filters.status,
+        );
+      },
+      async getOffer(id: string) {
+        return offersMap.get(id);
+      },
+      async getPracticalConfirmationSummary() {
+        return {};
+      },
+    } as any,
+    getPlaceById: async () => undefined,
+    isAuthenticated: (_req, _res, next) => next(),
+    mutationLimiter: (_req, _res, next) => next(),
+  });
 
   return {
     app,
@@ -497,9 +516,25 @@ test("admin mutations enforce primary admin protection and record audit trail en
     const offerRes = await fetch(`${baseUrl}/api/admin/offers/offer-1/moderation`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "APPROVED" }),
+      body: JSON.stringify({ status: "APPROVED", note: "Offre vérifiée par l’équipe." }),
     });
     assert.equal(offerRes.status, 200);
+    assert.equal((await offerRes.json() as { status: string }).status, "APPROVED");
+    const offerAudit = ctx.auditEntries.find((entry) => entry.action === "ADMIN_MODERATE_OFFER");
+    assert(offerAudit, "offer moderation should be recorded in the audit log");
+    assert.equal(offerAudit.resourceType, "offer");
+    assert.equal(offerAudit.resourceId, "offer-1");
+    assert.deepEqual(offerAudit.details, {
+      title: "Livraison eau potable secteur 15",
+      status: "APPROVED",
+      note: "Offre vérifiée par l’équipe.",
+    });
+
+    // Refresh the same offer through the public practical route used by mobile.
+    const refreshedOffersRes = await fetch(`${baseUrl}/api/pratique/offers`);
+    assert.equal(refreshedOffersRes.status, 200);
+    const refreshedOffers = await refreshedOffersRes.json() as Array<{ id: string; status: string }>;
+    assert.equal(refreshedOffers.find((offer) => offer.id === "offer-1")?.status, "APPROVED");
 
     // 7. Delete signalement -> 200 + audit
     const deleteRes = await fetch(`${baseUrl}/api/admin/signalements/sig-1`, {
