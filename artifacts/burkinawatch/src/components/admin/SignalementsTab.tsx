@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -45,6 +45,7 @@ import CategoryBadge from "@/components/CategoryBadge";
 import StatutBadge from "@/components/StatutBadge";
 import VerificationBadge from "@/components/VerificationBadge";
 import { useToast } from "@/hooks/use-toast";
+import AdminPagination from "./AdminPagination";
 import { adminFetch, type AdminPanicAlertItem } from "./adminTypes";
 
 export default function SignalementsTab() {
@@ -54,29 +55,44 @@ export default function SignalementsTab() {
   const [search, setSearch] = useState("");
   const [statutFilter, setStatutFilter] = useState("all");
   const [sosFilter, setSosFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const [respondTarget, setRespondTarget] = useState<Signalement | null>(null);
   const [responseMessage, setResponseMessage] = useState("");
   const [responseNextStatus, setResponseNextStatus] = useState<string>("keep");
   const [deleteTarget, setDeleteTarget] = useState<Signalement | null>(null);
 
+  const offset = (page - 1) * pageSize;
   const queryParams = new URLSearchParams();
   if (search.trim()) queryParams.set("search", search.trim());
   if (statutFilter !== "all") queryParams.set("statut", statutFilter);
   if (sosFilter === "sos") queryParams.set("isSOS", "true");
   if (sosFilter === "normal") queryParams.set("isSOS", "false");
-  queryParams.set("limit", "100");
+  queryParams.set("limit", String(pageSize));
+  queryParams.set("offset", String(offset));
 
   const {
     data: sigData,
     isLoading: sigLoading,
+    isFetching: sigFetching,
     error: sigError,
     refetch: refetchSig,
   } = useQuery<{ signalements: Signalement[]; total: number }>({
-    queryKey: ["/api/admin/signalements", search, statutFilter, sosFilter],
+    queryKey: ["/api/admin/signalements", search, statutFilter, sosFilter, page, pageSize],
     queryFn: () => adminFetch(`/api/admin/signalements?${queryParams.toString()}`),
+    placeholderData: keepPreviousData,
     staleTime: 15_000,
   });
+
+  const totalSignalements = sigData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalSignalements / pageSize));
+
+  useEffect(() => {
+    if (sigData && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [sigData, page, totalPages]);
 
   const {
     data: panicData,
@@ -158,8 +174,16 @@ export default function SignalementsTab() {
                 Filtrez, changez le statut, publiez une réponse officielle ou supprimez un signalement.
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => { refetchSig(); refetchPanic(); }}>
-              <RefreshCw className="mr-2 h-4 w-4" /> Actualiser
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                refetchSig();
+                refetchPanic();
+              }}
+              disabled={sigFetching}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${sigFetching ? "animate-spin" : ""}`} /> Actualiser
             </Button>
           </div>
 
@@ -169,13 +193,22 @@ export default function SignalementsTab() {
               <Input
                 placeholder="Rechercher par titre, description ou zone…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
                 data-testid="input-admin-signalements-search"
               />
             </div>
 
-            <Select value={statutFilter} onValueChange={setStatutFilter}>
+            <Select
+              value={statutFilter}
+              onValueChange={(value) => {
+                setStatutFilter(value);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Statut" />
               </SelectTrigger>
@@ -188,7 +221,13 @@ export default function SignalementsTab() {
               </SelectContent>
             </Select>
 
-            <Select value={sosFilter} onValueChange={setSosFilter}>
+            <Select
+              value={sosFilter}
+              onValueChange={(value) => {
+                setSosFilter(value);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
@@ -310,6 +349,22 @@ export default function SignalementsTab() {
                 </TableBody>
               </Table>
             </div>
+          )}
+
+          {!sigLoading && !sigError && totalSignalements > 0 && (
+            <AdminPagination
+              page={page}
+              pageSize={pageSize}
+              total={totalSignalements}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+              isLoading={sigFetching}
+              itemLabel="signalement"
+              testIdPrefix="admin-signalements-pagination"
+            />
           )}
         </CardContent>
       </Card>

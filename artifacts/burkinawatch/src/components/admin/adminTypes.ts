@@ -140,6 +140,35 @@ export async function adminFetch<T>(url: string, init?: RequestInit): Promise<T>
   return response.json() as Promise<T>;
 }
 
+export async function downloadAdminCsv(url: string, fallbackFilename: string): Promise<void> {
+  const response = await fetch(url, {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const message =
+      body?.error ||
+      body?.message ||
+      `Erreur HTTP ${response.status}`;
+    throw new Error(message);
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+  const filename = filenameMatch?.[1] || fallbackFilename;
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
+}
+
 export function downloadCsvFile(filename: string, rows: Array<Array<string | number | null | undefined>>) {
   const escapeCell = (value: string | number | null | undefined) => {
     const str = value == null ? "" : String(value);

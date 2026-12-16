@@ -10,6 +10,7 @@ import {
   resolveRoleForEmail,
 } from "./adminConfig";
 import { registerAdminRoutes } from "./routes/adminRoutes";
+import { escapeCsvCell, serializeCsv } from "./adminCsv";
 
 type MockUser = {
   id: string;
@@ -163,11 +164,64 @@ function createTestAdminApp() {
           trends: [],
         };
       },
-      async getAdminUsers() {
-        return { users: [], total: usersMap.size };
+      async getAdminUsers(filters?: { search?: string; role?: string; limit?: number; offset?: number }) {
+        let list = Array.from(usersMap.values()).map((u) => ({
+          id: u.id,
+          email: u.email,
+          firstName: u.id === "primary-admin" ? "Admin" : "Citoyen",
+          lastName: u.id,
+          telephone: null,
+          ville: "Ouagadougou",
+          role: u.role,
+          isAnonymous: u.isAnonymous,
+          authProvider: "email",
+          userPoints: u.userPoints,
+          userLevel: u.userLevel,
+          createdAt: new Date("2026-01-15T10:00:00.000Z"),
+          updatedAt: new Date("2026-01-15T10:00:00.000Z"),
+          signalementsCount: 1,
+          activeMobileSessionsCount: 0,
+          isProtectedAdmin: isProtectedAdminEmail(u.email),
+        }));
+        if (filters?.role && filters.role !== "all") {
+          list = list.filter((u) => u.role === filters.role);
+        }
+        if (filters?.search?.trim()) {
+          const q = filters.search.trim().toLowerCase();
+          list = list.filter(
+            (u) =>
+              (u.email ?? "").toLowerCase().includes(q) ||
+              u.id.toLowerCase().includes(q),
+          );
+        }
+        const total = list.length;
+        const offset = Math.max(filters?.offset ?? 0, 0);
+        const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 200);
+        return { users: list.slice(offset, offset + limit), total };
       },
-      async getAdminSignalements() {
-        return { signalements: Array.from(signalementsMap.values()), total: signalementsMap.size };
+      async getAdminSignalements(filters?: {
+        search?: string;
+        statut?: string;
+        categorie?: string;
+        isSOS?: boolean;
+        limit?: number;
+        offset?: number;
+      }) {
+        let list = Array.from(signalementsMap.values());
+        if (filters?.statut && filters.statut !== "all") {
+          list = list.filter((s) => s.statut === filters.statut);
+        }
+        if (typeof filters?.isSOS === "boolean") {
+          list = list.filter((s) => Boolean(s.isSOS) === filters.isSOS);
+        }
+        if (filters?.search?.trim()) {
+          const q = filters.search.trim().toLowerCase();
+          list = list.filter((s) => String(s.titre ?? "").toLowerCase().includes(q));
+        }
+        const total = list.length;
+        const offset = Math.max(filters?.offset ?? 0, 0);
+        const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 200);
+        return { signalements: list.slice(offset, offset + limit), total };
       },
       async getAdminPanicAlerts() {
         return [];
@@ -181,11 +235,102 @@ function createTestAdminApp() {
         offer.status = status;
         return offer;
       },
-      async getAdminAuditLogs() {
-        return { logs: auditEntries as any, total: auditEntries.length };
+      async getAdminAuditLogs(filters?: {
+        action?: string;
+        severity?: string;
+        resourceType?: string;
+        search?: string;
+        limit?: number;
+        offset?: number;
+      }) {
+        let list = auditEntries.map((entry, idx) => ({
+          id: `audit-${idx + 1}`,
+          userId: (entry.userId as string | null) ?? null,
+          action: String(entry.action ?? ""),
+          resourceType: (entry.resourceType as string | null) ?? null,
+          resourceId: (entry.resourceId as string | null) ?? null,
+          details: (entry.details as Record<string, unknown> | null) ?? null,
+          ipAddress: (entry.ipAddress as string | null) ?? null,
+          userAgent: (entry.userAgent as string | null) ?? null,
+          severity: (entry.severity as string | null) ?? "info",
+          createdAt: new Date("2026-02-01T12:00:00.000Z"),
+          userEmail: "Sotyssi@proton.me",
+          userName: "Admin",
+        }));
+        if (filters?.action && filters.action !== "all") {
+          list = list.filter((l) => l.action === filters.action);
+        }
+        if (filters?.severity && filters.severity !== "all") {
+          list = list.filter((l) => l.severity === filters.severity);
+        }
+        if (filters?.resourceType && filters.resourceType !== "all") {
+          list = list.filter((l) => l.resourceType === filters.resourceType);
+        }
+        if (filters?.search?.trim()) {
+          const q = filters.search.trim().toLowerCase();
+          list = list.filter(
+            (l) =>
+              l.action.toLowerCase().includes(q) ||
+              (l.userEmail ?? "").toLowerCase().includes(q) ||
+              (l.resourceType ?? "").toLowerCase().includes(q),
+          );
+        }
+        const total = list.length;
+        const offset = Math.max(filters?.offset ?? 0, 0);
+        const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 200);
+        return { logs: list.slice(offset, offset + limit) as any, total };
       },
-      async getAdminModerationLogs() {
-        return { logs: [], total: 0 };
+      async getAdminModerationLogs(filters?: {
+        severity?: string;
+        contentType?: string;
+        search?: string;
+        limit?: number;
+        offset?: number;
+      }) {
+        let list = [
+          {
+            id: "mod-1",
+            userId: "regular-user",
+            contentType: "signalement",
+            content: "Texte suspect ; avec séparateur",
+            severity: "blocked",
+            isApproved: false,
+            flaggedWords: ["spam"],
+            reason: "Contenu interdit",
+            suggestion: null,
+            createdAt: new Date("2026-02-02T09:30:00.000Z"),
+          },
+          {
+            id: "mod-2",
+            userId: "regular-user",
+            contentType: "commentaire",
+            content: "Commentaire normal",
+            severity: "safe",
+            isApproved: true,
+            flaggedWords: [],
+            reason: null,
+            suggestion: null,
+            createdAt: new Date("2026-02-02T10:30:00.000Z"),
+          },
+        ];
+        if (filters?.severity && filters.severity !== "all") {
+          list = list.filter((l) => l.severity === filters.severity);
+        }
+        if (filters?.contentType && filters.contentType !== "all") {
+          list = list.filter((l) => l.contentType === filters.contentType);
+        }
+        if (filters?.search?.trim()) {
+          const q = filters.search.trim().toLowerCase();
+          list = list.filter(
+            (l) =>
+              l.content.toLowerCase().includes(q) ||
+              (l.reason ?? "").toLowerCase().includes(q),
+          );
+        }
+        const total = list.length;
+        const offset = Math.max(filters?.offset ?? 0, 0);
+        const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 200);
+        return { logs: list.slice(offset, offset + limit) as any, total };
       },
       async getSignalement(id: string) {
         return signalementsMap.get(id);
@@ -372,6 +517,141 @@ test("admin mutations enforce primary admin protection and record audit trail en
       "ADMIN_MODERATE_OFFER",
       "ADMIN_DELETE_SIGNALEMENT",
     ]);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
+
+test("adminCsv escapes delimiters, quotes, and formula prefixes safely", () => {
+  assert.equal(escapeCsvCell("plain"), "plain");
+  assert.equal(escapeCsvCell("a;b"), '"a;b"');
+  assert.equal(escapeCsvCell('quote "here"'), '"quote ""here"""');
+  assert.equal(escapeCsvCell("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvCell("+123456"), "'+123456");
+  assert.equal(escapeCsvCell(-42), "-42");
+
+  const csv = serializeCsv([
+    ["Col1", "Col2"],
+    ["val;1", "=CMD()"],
+  ]);
+  assert.equal(csv.startsWith("\uFEFF"), true);
+  assert.equal(csv, '\uFEFFCol1;Col2\n"val;1";\'=CMD()');
+});
+
+test("admin list endpoints support pagination metadata and filtered CSV exports respect active filters", async () => {
+  const ctx = createTestAdminApp();
+  ctx.auditEntries.push(
+    {
+      userId: "primary-admin",
+      action: "ADMIN_UPDATE_USER_ROLE",
+      resourceType: "user",
+      resourceId: "regular-user",
+      details: { previousRole: "user", newRole: "moderateur" },
+      severity: "warning",
+    },
+    {
+      userId: "primary-admin",
+      action: "ADMIN_AWARD_POINTS",
+      resourceType: "user",
+      resourceId: "regular-user",
+      details: { points: 50 },
+      severity: "info",
+    },
+    {
+      userId: "primary-admin",
+      action: "ADMIN_DELETE_SIGNALEMENT",
+      resourceType: "signalement",
+      resourceId: "sig-1",
+      details: { titre: "Test ; CSV" },
+      severity: "warning",
+    },
+  );
+
+  const server = http.createServer(ctx.app);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  try {
+    const address = server.address();
+    assert(address && typeof address !== "string");
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    // Unauthenticated export is blocked
+    ctx.setActor(null);
+    const unauthExport = await fetch(`${baseUrl}/api/admin/users/export.csv`);
+    assert.equal(unauthExport.status, 401);
+
+    ctx.setActor("primary-admin");
+
+    // 1. Paginated users
+    const usersPage2Res = await fetch(`${baseUrl}/api/admin/users?limit=2&offset=2`);
+    assert.equal(usersPage2Res.status, 200);
+    const usersPage2 = (await usersPage2Res.json()) as {
+      users: Array<{ id: string }>;
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    assert.equal(usersPage2.total, 4);
+    assert.equal(usersPage2.limit, 2);
+    assert.equal(usersPage2.offset, 2);
+    assert.equal(usersPage2.users.length, 2);
+
+    // 2. Paginated audit logs with invalid limit/offset clamped safely
+    const auditPageRes = await fetch(`${baseUrl}/api/admin/audit-logs?limit=2&offset=-5`);
+    assert.equal(auditPageRes.status, 200);
+    const auditPage = (await auditPageRes.json()) as {
+      logs: Array<{ id: string }>;
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    assert.equal(auditPage.total, 3);
+    assert.equal(auditPage.limit, 2);
+    assert.equal(auditPage.offset, 0);
+    assert.equal(auditPage.logs.length, 2);
+
+    // 3. Filtered users CSV export (only moderateur role)
+    const usersCsvRes = await fetch(`${baseUrl}/api/admin/users/export.csv?role=moderateur`);
+    assert.equal(usersCsvRes.status, 200);
+    assert.match(usersCsvRes.headers.get("content-type") ?? "", /text\/csv/i);
+    assert.match(
+      usersCsvRes.headers.get("content-disposition") ?? "",
+      /burkinawatch-utilisateurs-\d{4}-\d{2}-\d{2}\.csv/,
+    );
+    const usersCsv = await usersCsvRes.text();
+    const userLines = usersCsv.replace(/^\uFEFF/, "").split("\n");
+    assert.equal(userLines.length, 2); // header + 1 moderator
+    assert.match(userLines[1], /mod@example\.bf/);
+
+    // 4. Filtered audit logs CSV export (severity=warning)
+    const auditCsvRes = await fetch(`${baseUrl}/api/admin/audit-logs/export.csv?severity=warning`);
+    assert.equal(auditCsvRes.status, 200);
+    assert.match(
+      auditCsvRes.headers.get("content-disposition") ?? "",
+      /burkinawatch-journal-audit-\d{4}-\d{2}-\d{2}\.csv/,
+    );
+    const auditCsv = await auditCsvRes.text();
+    const auditLines = auditCsv.replace(/^\uFEFF/, "").split("\n");
+    assert.equal(auditLines.length, 3); // header + 2 warning entries
+    assert.match(auditCsv, /ADMIN_UPDATE_USER_ROLE/);
+    assert.match(auditCsv, /ADMIN_DELETE_SIGNALEMENT/);
+    assert.doesNotMatch(auditCsv, /ADMIN_AWARD_POINTS/);
+
+    // 5. Filtered moderation logs CSV export (severity=blocked)
+    const modCsvRes = await fetch(
+      `${baseUrl}/api/admin/moderation-logs/export.csv?severity=blocked`,
+    );
+    assert.equal(modCsvRes.status, 200);
+    assert.match(
+      modCsvRes.headers.get("content-disposition") ?? "",
+      /burkinawatch-journal-moderation-\d{4}-\d{2}-\d{2}\.csv/,
+    );
+    const modCsv = await modCsvRes.text();
+    const modLines = modCsv.replace(/^\uFEFF/, "").split("\n");
+    assert.equal(modLines.length, 2); // header + 1 blocked entry
+    assert.match(modCsv, /"Texte suspect ; avec séparateur"/);
   } finally {
     server.close();
     await once(server, "close");

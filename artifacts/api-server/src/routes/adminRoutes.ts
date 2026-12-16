@@ -12,6 +12,48 @@ import { getPublicActiveMobileSessions } from "../mobileSessions";
 import { revokeAllMobileTokensForUser } from "../replitAuth";
 import { overpassService } from "../overpassService";
 import { dataMigrationService } from "../dataMigrationService";
+import { formatCsvTimestamp, serializeCsv } from "../adminCsv";
+
+const EXPORT_BATCH_SIZE = 200;
+const MAX_EXPORT_ROWS = 10_000;
+
+function parsePaginationParams(
+  query: Request["query"],
+  defaultLimit = 50,
+  maxLimit = 200,
+): { limit: number; offset: number } {
+  const rawLimit = typeof query.limit === "string" ? Number(query.limit) : Number.NaN;
+  const rawOffset = typeof query.offset === "string" ? Number(query.offset) : Number.NaN;
+
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(Math.trunc(rawLimit), 1), maxLimit)
+    : defaultLimit;
+  const offset = Number.isFinite(rawOffset) ? Math.max(Math.trunc(rawOffset), 0) : 0;
+
+  return { limit, offset };
+}
+
+async function collectAllPages<T>(
+  fetchPage: (limit: number, offset: number) => Promise<{ items: T[]; total: number }>,
+  maxRows = MAX_EXPORT_ROWS,
+): Promise<T[]> {
+  const collected: T[] = [];
+  let offset = 0;
+
+  while (collected.length < maxRows) {
+    const remaining = maxRows - collected.length;
+    const batchLimit = Math.min(EXPORT_BATCH_SIZE, remaining);
+    const { items, total } = await fetchPage(batchLimit, offset);
+    if (items.length === 0) break;
+
+    collected.push(...items.slice(0, remaining));
+    offset += items.length;
+
+    if (offset >= total || items.length < batchLimit) break;
+  }
+
+  return collected;
+}
 
 export const requireAdmin: RequestHandler = createRequireAdminMiddleware(
   (userId) => storage.getUser(userId),
@@ -131,18 +173,19 @@ export function registerAdminRoutes(app: Express, overrides?: Partial<AdminRoute
       const isSOSParam = req.query.isSOS;
       const isSOS =
         isSOSParam === "true" ? true : isSOSParam === "false" ? false : undefined;
+      const { limit, offset } = parsePaginationParams(req.query, 50, 200);
 
       const result = await store.getAdminSignalements({
         search: typeof req.query.search === "string" ? req.query.search : undefined,
         statut: typeof req.query.statut === "string" ? req.query.statut : undefined,
         categorie: typeof req.query.categorie === "string" ? req.query.categorie : undefined,
         isSOS,
-        limit: req.query.limit ? Number(req.query.limit) : 50,
-        offset: req.query.offset ? Number(req.query.offset) : 0,
+        limit,
+        offset,
       });
 
       res.setHeader("Cache-Control", "no-store");
-      res.json(result);
+      res.json({ ...result, limit, offset });
     } catch (error) {
       console.error("[ADMIN] Error listing signalements:", error);
       res.status(500).json({ error: "Erreur lors du chargement des signalements" });
@@ -315,17 +358,86 @@ export function registerAdminRoutes(app: Express, overrides?: Partial<AdminRoute
   // ----------------------------------------
   app.get("/api/admin/users", adminGuard, async (req, res) => {
     try {
+      const { limit, offset } = parsePaginationParams(req.query, 50, 200);
       const result = await store.getAdminUsers({
         search: typeof req.query.search === "string" ? req.query.search : undefined,
         role: typeof req.query.role === "string" ? req.query.role : undefined,
-        limit: req.query.limit ? Number(req.query.limit) : 50,
-        offset: req.query.offset ? Number(req.query.offset) : 0,
+        limit,
+        offset,
       });
       res.setHeader("Cache-Control", "no-store");
-      res.json(result);
+      res.json({ ...result, limit, offset });
     } catch (error) {
       console.error("[ADMIN] Error listing users:", error);
       res.status(500).json({ error: "Erreur lors du chargement des utilisateurs" });
+    }
+  });
+
+  app.get("/api/admin/users/export.csv", adminGuard, async (req, res) => {
+    try {
+      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+      const role = typeof req.query.role === "string" ? req.query.role : undefined;
+
+      const allUsers = await collectAllPages(async (limit, offset) => {
+        const result = await store.getAdminUsers({ search, role, limit, offset });
+        return { items: result.users, total: result.total };
+      });
+
+      const rows = [
+        [
+          "ID",
+          "Nom complet",
+          "Email",
+          "Téléphone",
+          "Ville",
+          "Rôle",
+          "Admin principal",
+          "Points",
+          "Niveau",
+          "Signalements",
+          "Sessions mobiles actives",
+          "Fournisseur Auth",
+          "Créé le",
+        ],
+        ...allUsers.map((u) => [
+          u.id,
+          [u.firstName, u.lastName].filter(Boolean).join(" "),
+          u.email ?? "",
+          u.telephone ?? "",
+          u.ville ?? "",
+          u.role ?? "user",
+          u.isProtectedAdmin ? "Oui" : "Non",
+          u.userPoints,
+          u.userLevel,
+          u.signalementsCount,
+          u.activeMobileSessionsCount,
+          u.authProvider ?? "",
+          formatCsvTimestamp(u.createdAt),
+        ]),
+      ];
+
+      await logAdminAudit(store, req, {
+        action: "ADMIN_EXPORT_USERS_CSV",
+        resourceType: "user",
+        details: {
+          search: search?.trim() || null,
+          role: role && role !== "all" ? role : null,
+          exportedCount: allUsers.length,
+        },
+        severity: "info",
+      });
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="burkinawatch-utilisateurs-${dateStamp}.csv"`,
+      );
+      res.send(serializeCsv(rows));
+    } catch (error) {
+      console.error("[ADMIN] Error exporting users CSV:", error);
+      res.status(500).json({ error: "Erreur lors de l'export CSV des utilisateurs" });
     }
   });
 
@@ -532,36 +644,183 @@ export function registerAdminRoutes(app: Express, overrides?: Partial<AdminRoute
   // ----------------------------------------
   app.get("/api/admin/audit-logs", adminGuard, async (req, res) => {
     try {
+      const { limit, offset } = parsePaginationParams(req.query, 50, 200);
       const result = await store.getAdminAuditLogs({
         action: typeof req.query.action === "string" ? req.query.action : undefined,
         severity: typeof req.query.severity === "string" ? req.query.severity : undefined,
         resourceType: typeof req.query.resourceType === "string" ? req.query.resourceType : undefined,
         search: typeof req.query.search === "string" ? req.query.search : undefined,
-        limit: req.query.limit ? Number(req.query.limit) : 50,
-        offset: req.query.offset ? Number(req.query.offset) : 0,
+        limit,
+        offset,
       });
       res.setHeader("Cache-Control", "no-store");
-      res.json(result);
+      res.json({ ...result, limit, offset });
     } catch (error) {
       console.error("[ADMIN] Error listing audit logs:", error);
       res.status(500).json({ error: "Erreur lors du chargement des journaux d'audit" });
     }
   });
 
+  app.get("/api/admin/audit-logs/export.csv", adminGuard, async (req, res) => {
+    try {
+      const action = typeof req.query.action === "string" ? req.query.action : undefined;
+      const severity = typeof req.query.severity === "string" ? req.query.severity : undefined;
+      const resourceType =
+        typeof req.query.resourceType === "string" ? req.query.resourceType : undefined;
+      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+
+      const allLogs = await collectAllPages(async (limit, offset) => {
+        const result = await store.getAdminAuditLogs({
+          action,
+          severity,
+          resourceType,
+          search,
+          limit,
+          offset,
+        });
+        return { items: result.logs, total: result.total };
+      });
+
+      const rows = [
+        [
+          "ID",
+          "Date",
+          "Action",
+          "Acteur (Email)",
+          "Acteur (Nom)",
+          "Acteur (ID)",
+          "Type ressource",
+          "ID ressource",
+          "Sévérité",
+          "Adresse IP",
+          "Détails",
+        ],
+        ...allLogs.map((log) => [
+          log.id,
+          formatCsvTimestamp(log.createdAt),
+          log.action,
+          log.userEmail ?? "",
+          log.userName ?? "",
+          log.userId ?? "",
+          log.resourceType ?? "",
+          log.resourceId ?? "",
+          log.severity ?? "info",
+          log.ipAddress ?? "",
+          log.details ? JSON.stringify(log.details) : "",
+        ]),
+      ];
+
+      await logAdminAudit(store, req, {
+        action: "ADMIN_EXPORT_AUDIT_LOGS_CSV",
+        resourceType: "audit_log",
+        details: {
+          action: action && action !== "all" ? action : null,
+          severity: severity && severity !== "all" ? severity : null,
+          resourceType: resourceType && resourceType !== "all" ? resourceType : null,
+          search: search?.trim() || null,
+          exportedCount: allLogs.length,
+        },
+        severity: "info",
+      });
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="burkinawatch-journal-audit-${dateStamp}.csv"`,
+      );
+      res.send(serializeCsv(rows));
+    } catch (error) {
+      console.error("[ADMIN] Error exporting audit logs CSV:", error);
+      res.status(500).json({ error: "Erreur lors de l'export CSV du journal d'audit" });
+    }
+  });
+
   app.get("/api/admin/moderation-logs", adminGuard, async (req, res) => {
     try {
+      const { limit, offset } = parsePaginationParams(req.query, 50, 200);
       const result = await store.getAdminModerationLogs({
         severity: typeof req.query.severity === "string" ? req.query.severity : undefined,
         contentType: typeof req.query.contentType === "string" ? req.query.contentType : undefined,
         search: typeof req.query.search === "string" ? req.query.search : undefined,
-        limit: req.query.limit ? Number(req.query.limit) : 50,
-        offset: req.query.offset ? Number(req.query.offset) : 0,
+        limit,
+        offset,
       });
       res.setHeader("Cache-Control", "no-store");
-      res.json(result);
+      res.json({ ...result, limit, offset });
     } catch (error) {
       console.error("[ADMIN] Error listing moderation logs:", error);
       res.status(500).json({ error: "Erreur lors du chargement des journaux de modération" });
+    }
+  });
+
+  app.get("/api/admin/moderation-logs/export.csv", adminGuard, async (req, res) => {
+    try {
+      const severity = typeof req.query.severity === "string" ? req.query.severity : undefined;
+      const contentType =
+        typeof req.query.contentType === "string" ? req.query.contentType : undefined;
+      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+
+      const allLogs = await collectAllPages(async (limit, offset) => {
+        const result = await store.getAdminModerationLogs({
+          severity,
+          contentType,
+          search,
+          limit,
+          offset,
+        });
+        return { items: result.logs, total: result.total };
+      });
+
+      const rows = [
+        [
+          "ID",
+          "Date",
+          "Type de contenu",
+          "Utilisateur (ID)",
+          "Sévérité",
+          "Décision",
+          "Extrait",
+          "Motif",
+          "Mots signalés",
+        ],
+        ...allLogs.map((log) => [
+          log.id,
+          formatCsvTimestamp(log.createdAt),
+          log.contentType,
+          log.userId,
+          log.severity,
+          log.isApproved ? "Autorisé" : "Bloqué",
+          log.content,
+          log.reason ?? "",
+          Array.isArray(log.flaggedWords) ? log.flaggedWords.join(", ") : "",
+        ]),
+      ];
+
+      await logAdminAudit(store, req, {
+        action: "ADMIN_EXPORT_MODERATION_LOGS_CSV",
+        resourceType: "moderation_log",
+        details: {
+          severity: severity && severity !== "all" ? severity : null,
+          contentType: contentType && contentType !== "all" ? contentType : null,
+          search: search?.trim() || null,
+          exportedCount: allLogs.length,
+        },
+        severity: "info",
+      });
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="burkinawatch-journal-moderation-${dateStamp}.csv"`,
+      );
+      res.send(serializeCsv(rows));
+    } catch (error) {
+      console.error("[ADMIN] Error exporting moderation logs CSV:", error);
+      res.status(500).json({ error: "Erreur lors de l'export CSV des journaux de modération" });
     }
   });
 

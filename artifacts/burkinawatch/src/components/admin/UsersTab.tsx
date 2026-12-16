@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
   Award,
@@ -9,6 +9,7 @@ import {
   Loader2,
   AlertTriangle,
   RefreshCw,
+  Download,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { adminFetch, type AdminUserItem } from "./adminTypes";
+import AdminPagination from "./AdminPagination";
+import { adminFetch, downloadAdminCsv, type AdminUserItem } from "./adminTypes";
 
 export default function UsersTab() {
   const { toast } = useToast();
@@ -46,6 +48,9 @@ export default function UsersTab() {
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [pointsTarget, setPointsTarget] = useState<AdminUserItem | null>(null);
   const [pointsValue, setPointsValue] = useState("50");
@@ -53,16 +58,59 @@ export default function UsersTab() {
 
   const [revokeTarget, setRevokeTarget] = useState<AdminUserItem | null>(null);
 
+  const offset = (page - 1) * pageSize;
   const params = new URLSearchParams();
   if (search.trim()) params.set("search", search.trim());
   if (roleFilter !== "all") params.set("role", roleFilter);
-  params.set("limit", "100");
+  params.set("limit", String(pageSize));
+  params.set("offset", String(offset));
 
-  const { data, isLoading, error, refetch } = useQuery<{ users: AdminUserItem[]; total: number }>({
-    queryKey: ["/api/admin/users", search, roleFilter],
+  const { data, isLoading, isFetching, error, refetch } = useQuery<{
+    users: AdminUserItem[];
+    total: number;
+  }>({
+    queryKey: ["/api/admin/users", search, roleFilter, page, pageSize],
     queryFn: () => adminFetch(`/api/admin/users?${params.toString()}`),
+    placeholderData: keepPreviousData,
     staleTime: 15_000,
   });
+
+  const totalUsers = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalUsers / pageSize));
+
+  useEffect(() => {
+    if (data && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [data, page, totalPages]);
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const exportParams = new URLSearchParams();
+      if (search.trim()) exportParams.set("search", search.trim());
+      if (roleFilter !== "all") exportParams.set("role", roleFilter);
+      const query = exportParams.toString();
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      await downloadAdminCsv(
+        `/api/admin/users/export.csv${query ? `?${query}` : ""}`,
+        `burkinawatch-utilisateurs-${dateStamp}.csv`,
+      );
+      toast({
+        title: "Export CSV téléchargé",
+        description: "La liste filtrée des utilisateurs a été exportée.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/audit-logs"] });
+    } catch (err) {
+      toast({
+        title: "Erreur d'export CSV",
+        description: err instanceof Error ? err.message : "Impossible d'exporter les utilisateurs",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: string }) =>
@@ -130,9 +178,25 @@ export default function UsersTab() {
                 Gérez les rôles (citoyen, modérateur, administrateur), attribuez des points et révoquez les sessions mobiles.
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              <RefreshCw className="mr-2 h-4 w-4" /> Actualiser
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportCsv}
+                disabled={isExporting || totalUsers === 0}
+                data-testid="button-export-users-csv"
+              >
+                {isExporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Exporter CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+                <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Actualiser
+              </Button>
+            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -141,13 +205,22 @@ export default function UsersTab() {
               <Input
                 placeholder="Rechercher par email, nom, téléphone ou ville…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
                 data-testid="input-admin-users-search"
               />
             </div>
 
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <Select
+              value={roleFilter}
+              onValueChange={(value) => {
+                setRoleFilter(value);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-44">
                 <SelectValue placeholder="Filtrer par rôle" />
               </SelectTrigger>
@@ -283,6 +356,22 @@ export default function UsersTab() {
                 </TableBody>
               </Table>
             </div>
+          )}
+
+          {!isLoading && !error && totalUsers > 0 && (
+            <AdminPagination
+              page={page}
+              pageSize={pageSize}
+              total={totalUsers}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+              isLoading={isFetching}
+              itemLabel="utilisateur"
+              testIdPrefix="admin-users-pagination"
+            />
           )}
         </CardContent>
       </Card>

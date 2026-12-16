@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Search, RefreshCw, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Search, RefreshCw, Loader2, ShieldCheck, AlertTriangle, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,50 +22,118 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import AdminPagination from "./AdminPagination";
 import {
   adminFetch,
+  downloadAdminCsv,
   type AdminAuditLogItem,
   type AdminModerationLogItem,
 } from "./adminTypes";
 
 export default function LogsTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const [view, setView] = useState<"audit" | "moderation">("audit");
   const [search, setSearch] = useState("");
   const [severity, setSeverity] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const offset = (page - 1) * pageSize;
 
   const auditParams = new URLSearchParams();
   if (search.trim()) auditParams.set("search", search.trim());
   if (severity !== "all") auditParams.set("severity", severity);
-  auditParams.set("limit", "100");
+  auditParams.set("limit", String(pageSize));
+  auditParams.set("offset", String(offset));
 
   const modParams = new URLSearchParams();
   if (search.trim()) modParams.set("search", search.trim());
   if (severity !== "all") modParams.set("severity", severity);
-  modParams.set("limit", "100");
+  modParams.set("limit", String(pageSize));
+  modParams.set("offset", String(offset));
 
   const {
     data: auditData,
     isLoading: auditLoading,
+    isFetching: auditFetching,
     error: auditError,
     refetch: refetchAudit,
   } = useQuery<{ logs: AdminAuditLogItem[]; total: number }>({
-    queryKey: ["/api/admin/audit-logs", search, severity],
+    queryKey: ["/api/admin/audit-logs", search, severity, page, pageSize],
     queryFn: () => adminFetch(`/api/admin/audit-logs?${auditParams.toString()}`),
     enabled: view === "audit",
+    placeholderData: keepPreviousData,
     staleTime: 10_000,
   });
 
   const {
     data: modData,
     isLoading: modLoading,
+    isFetching: modFetching,
     error: modError,
     refetch: refetchMod,
   } = useQuery<{ logs: AdminModerationLogItem[]; total: number }>({
-    queryKey: ["/api/admin/moderation-logs", search, severity],
+    queryKey: ["/api/admin/moderation-logs", search, severity, page, pageSize],
     queryFn: () => adminFetch(`/api/admin/moderation-logs?${modParams.toString()}`),
     enabled: view === "moderation",
+    placeholderData: keepPreviousData,
     staleTime: 10_000,
   });
+
+  const activeTotal = view === "audit" ? (auditData?.total ?? 0) : (modData?.total ?? 0);
+  const activeTotalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const activeDataLoaded = view === "audit" ? Boolean(auditData) : Boolean(modData);
+
+  useEffect(() => {
+    if (activeDataLoaded && page > activeTotalPages) {
+      setPage(activeTotalPages);
+    }
+  }, [activeDataLoaded, page, activeTotalPages]);
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const exportParams = new URLSearchParams();
+      if (search.trim()) exportParams.set("search", search.trim());
+      if (severity !== "all") exportParams.set("severity", severity);
+      const query = exportParams.toString();
+      const dateStamp = new Date().toISOString().slice(0, 10);
+
+      if (view === "audit") {
+        await downloadAdminCsv(
+          `/api/admin/audit-logs/export.csv${query ? `?${query}` : ""}`,
+          `burkinawatch-journal-audit-${dateStamp}.csv`,
+        );
+        toast({
+          title: "Export CSV téléchargé",
+          description: "Le journal d'audit filtré a été exporté.",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/audit-logs"] });
+      } else {
+        await downloadAdminCsv(
+          `/api/admin/moderation-logs/export.csv${query ? `?${query}` : ""}`,
+          `burkinawatch-journal-moderation-${dateStamp}.csv`,
+        );
+        toast({
+          title: "Export CSV téléchargé",
+          description: "Le journal de modération filtré a été exporté.",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/audit-logs"] });
+      }
+    } catch (err) {
+      toast({
+        title: "Erreur d'export CSV",
+        description: err instanceof Error ? err.message : "Impossible d'exporter le journal",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <Card>
@@ -81,13 +149,14 @@ export default function LogsTab() {
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={view === "audit" ? "default" : "outline"}
               size="sm"
               onClick={() => {
                 setView("audit");
                 setSeverity("all");
+                setPage(1);
               }}
             >
               Audit ({auditData?.total ?? "…"})
@@ -98,6 +167,7 @@ export default function LogsTab() {
               onClick={() => {
                 setView("moderation");
                 setSeverity("all");
+                setPage(1);
               }}
             >
               Modération ({modData?.total ?? "…"})
@@ -105,9 +175,26 @@ export default function LogsTab() {
             <Button
               variant="outline"
               size="sm"
+              onClick={handleExportCsv}
+              disabled={isExporting || activeTotal === 0}
+              data-testid="button-export-logs-csv"
+            >
+              {isExporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              Exporter CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={view === "audit" ? auditFetching : modFetching}
               onClick={() => (view === "audit" ? refetchAudit() : refetchMod())}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw
+                className={`h-4 w-4 ${(view === "audit" ? auditFetching : modFetching) ? "animate-spin" : ""}`}
+              />
             </Button>
           </div>
         </div>
@@ -122,12 +209,22 @@ export default function LogsTab() {
                   : "Rechercher dans le contenu, la raison ou l'utilisateur…"
               }
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               className="pl-9"
+              data-testid="input-admin-logs-search"
             />
           </div>
 
-          <Select value={severity} onValueChange={setSeverity}>
+          <Select
+            value={severity}
+            onValueChange={(value) => {
+              setSeverity(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Sévérité" />
             </SelectTrigger>
@@ -276,6 +373,23 @@ export default function LogsTab() {
               </TableBody>
             </Table>
           </div>
+        )}
+
+        {((view === "audit" && !auditLoading && !auditError && activeTotal > 0) ||
+          (view === "moderation" && !modLoading && !modError && activeTotal > 0)) && (
+          <AdminPagination
+            page={page}
+            pageSize={pageSize}
+            total={activeTotal}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+            isLoading={view === "audit" ? auditFetching : modFetching}
+            itemLabel="entrée"
+            testIdPrefix="admin-logs-pagination"
+          />
         )}
       </CardContent>
     </Card>
