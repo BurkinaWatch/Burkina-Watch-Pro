@@ -1360,6 +1360,7 @@ export const facebookConnectedPages = pgTable("facebook_connected_pages", {
   pageName: text("page_name").notNull(),
   pageUrl: text("page_url"),
   category: text("category"),
+  metaUserId: text("meta_user_id"),
   encryptedAccessToken: text("encrypted_access_token").notNull(),
   connectedByUserId: text("connected_by_user_id").references(() => users.id, { onDelete: "set null" }),
   isActive: boolean("is_active").notNull().default(true),
@@ -1370,6 +1371,7 @@ export const facebookConnectedPages = pgTable("facebook_connected_pages", {
 }, (table) => [
   index("facebook_connected_pages_active_idx").on(table.isActive, table.updatedAt),
   index("facebook_connected_pages_user_idx").on(table.connectedByUserId),
+  index("facebook_connected_pages_meta_user_idx").on(table.metaUserId),
 ]);
 
 export type FacebookConnectedPage = typeof facebookConnectedPages.$inferSelect;

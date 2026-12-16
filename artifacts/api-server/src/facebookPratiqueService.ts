@@ -318,6 +318,18 @@ export async function exchangeFacebookCodeAndSavePages(params: {
     limit: "50",
     access_token: userToken,
   });
+  const metaUserParams = new URLSearchParams({
+    fields: "id",
+    access_token: userToken,
+  });
+  const metaUser = await fetchGraphJson<{ id?: string | number }>(
+    `${GRAPH_API_BASE}/me?${metaUserParams.toString()}`,
+  );
+  const metaUserId = String(metaUser.id ?? "").trim();
+  if (!/^\d{1,32}$/.test(metaUserId)) {
+    throw new Error("Meta n'a pas renvoyé un identifiant utilisateur valide.");
+  }
+
   const accountsResponse = await fetchGraphJson<{
     data?: Array<{
       id?: string;
@@ -347,6 +359,7 @@ export async function exchangeFacebookCodeAndSavePages(params: {
         pageName: page.name.trim(),
         pageUrl,
         category: page.category?.trim() || null,
+        metaUserId,
         encryptedAccessToken,
         connectedByUserId: params.userId,
         isActive: true,
@@ -360,6 +373,7 @@ export async function exchangeFacebookCodeAndSavePages(params: {
           pageName: page.name.trim(),
           pageUrl,
           category: page.category?.trim() || null,
+          metaUserId,
           encryptedAccessToken,
           connectedByUserId: params.userId,
           isActive: true,
@@ -376,6 +390,21 @@ export async function exchangeFacebookCodeAndSavePages(params: {
   }
 
   return { connectedPages: savedPages };
+}
+
+export async function removeConnectedFacebookPagesForMetaUser(
+  metaUserId: string,
+): Promise<string[]> {
+  const removed = await db
+    .delete(facebookConnectedPages)
+    .where(eq(facebookConnectedPages.metaUserId, metaUserId))
+    .returning({ pageId: facebookConnectedPages.pageId });
+
+  for (const page of removed) {
+    clearFacebookPostsCache(page.pageId);
+  }
+
+  return removed.map((page) => page.pageId);
 }
 
 export async function disconnectFacebookPage(params: {

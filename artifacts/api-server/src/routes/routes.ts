@@ -130,10 +130,16 @@ import {
   fetchConnectedFacebookPagePosts,
   getFacebookOAuthConfigStatus,
   listConnectedFacebookPages,
+  removeConnectedFacebookPagesForMetaUser,
   resolveFacebookCallbackUrl,
   sanitizeReturnTo,
   verifyFacebookOAuthState,
 } from "../facebookPratiqueService";
+import {
+  createMetaDeletionStatusToken,
+  verifyMetaDeletionStatusToken,
+  verifyMetaSignedRequest,
+} from "../facebookDeauthorization";
 import { dataMigrationService } from "../dataMigrationService";
 import { BOUTIQUES_DATA } from "../boutiquesData";
 import { PHARMACIES_DATA } from "../pharmaciesData";
@@ -1613,6 +1619,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching Facebook sources status:", error instanceof Error ? error.message : error);
       res.status(500).json({ error: "Impossible de vérifier l'état des pages Facebook." });
     }
+  });
+
+  app.post("/api/auth/facebook/deauthorize", async (req, res) => {
+    const appSecret = process.env.FACEBOOK_CLIENT_SECRET?.trim() || "";
+    if (!appSecret) {
+      return res.status(503).json({ error: "Le rappel de désautorisation Meta n'est pas configuré." });
+    }
+
+    const signedRequest = verifyMetaSignedRequest(req.body?.signed_request, appSecret);
+    if (!signedRequest) {
+      return res.status(400).json({ error: "Rappel de désautorisation Meta invalide." });
+    }
+
+    try {
+      await removeConnectedFacebookPagesForMetaUser(signedRequest.user_id);
+      clearFacebookPostsCache();
+
+      const { confirmationCode, statusToken } = createMetaDeletionStatusToken(appSecret);
+      const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      const protocol = forwardedProto || req.protocol || "https";
+      const forwardedHost = req.get("x-forwarded-host")?.split(",")[0]?.trim();
+      const host = forwardedHost || req.get("host");
+      if (!host || !/^https?$/.test(protocol)) {
+        return res.status(503).json({ error: "URL publique de rappel indisponible." });
+      }
+
+      const statusUrl = new URL(
+        "/api/auth/facebook/deletion-status",
+        `${protocol}://${host}`,
+      );
+      statusUrl.searchParams.set("code", statusToken);
+
+      return res.json({
+        url: statusUrl.toString(),
+        confirmation_code: confirmationCode,
+      });
+    } catch (error) {
+      console.error("[FACEBOOK DEAUTHORIZATION] Failed to remove linked pages:", error instanceof Error ? error.message : error);
+      return res.status(500).json({ error: "Impossible de traiter le rappel de désautorisation Meta." });
+    }
+  });
+
+  app.get("/api/auth/facebook/deletion-status", (req, res) => {
+    const appSecret = process.env.FACEBOOK_CLIENT_SECRET?.trim() || "";
+    const confirmationCode = verifyMetaDeletionStatusToken(req.query.code, appSecret);
+    if (!confirmationCode) {
+      return res.status(404).json({ error: "État de suppression introuvable." });
+    }
+    return res.json({
+      status: "complete",
+      confirmation_code: confirmationCode,
+    });
   });
 
   app.get("/api/auth/facebook/start", async (req, res) => {

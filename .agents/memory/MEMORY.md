@@ -24,3 +24,4 @@
 - [Requêtes Overpass](overpass-user-agent.md) — un User-Agent explicite est nécessaire pour éviter les refus 406/429 des endpoints publics.
 - [Packs Git temporaires abandonnés](stale-git-temporary-packs.md) — des checkpoints interrompus peuvent laisser de gros `tmp_pack_*` dans `.git`; vérifier qu’ils sont anciens et qu’aucun Git ne tourne avant nettoyage.
 - [Sessions dans les previews intégrées](replit-preview-session-cookies.md) — les cookies d’authentification des previews Replit doivent être partitionnés pour survivre dans l’iframe.
+- [Correspondance de désautorisation Facebook](facebook-deauthorization-mapping.md) — conserver l’identifiant utilisateur Meta pour retirer uniquement les données liées à l’autorisation révoquée.
