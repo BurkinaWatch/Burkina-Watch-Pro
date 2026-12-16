@@ -8,6 +8,7 @@ export type PracticalSearchIntent = {
   filters: PracticalFilterKey[];
   budget?: number;
   originalQuery: string;
+  searchText: string;
 };
 
 const rules = [
@@ -22,6 +23,18 @@ const rules = [
   { key: 'reparation', href: '/telephonie', label: 'Réparation', terms: ['réparation', 'reparation', 'téléphone', 'telephone', 'mobile', 'cassé', 'casse'] },
   { key: 'commerces', href: '/boutiques', label: 'Commerces & artisans', terms: ['acheter', 'ciment', 'matériaux', 'materiaux', 'boutique', 'magasin', 'artisan'] },
 ];
+
+function removeSearchNoise(query: string, terms: string[] = []) {
+  let searchText = query;
+  for (const term of terms) {
+    searchText = searchText.replace(normalizePracticalSearch(term), ' ');
+  }
+  return searchText
+    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|max|budget|tel|type|pourrais)\b/g, ' ')
+    .replace(/\b\d[\d\s.]*\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export const normalizePracticalSearch = (value: string) =>
   value.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
@@ -54,6 +67,7 @@ export function parsePracticalSearch(value: string): PracticalSearchIntent {
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index);
   const best = ranked[0]?.rule;
+  const searchText = removeSearchNoise(query, best?.terms);
 
   return {
     key: best?.key || 'unknown',
@@ -63,6 +77,7 @@ export function parsePracticalSearch(value: string): PracticalSearchIntent {
     filters,
     budget,
     originalQuery,
+    searchText,
   };
 }
 

@@ -1,13 +1,72 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
-import { Screen } from '@/components/Screen';
+import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/Screen';
 import { SectionTitle } from '@/components/Brand';
+import { requestJson } from '@/lib/api';
 import { practicalCategories, practicalQuickLinks, type PracticalItem } from '@/lib/practicalNavigation';
 import { buildPracticalRoute, parsePracticalSearch, practicalFilterLabel } from '@/lib/practicalSearch';
 import { readPracticalSearches, savePracticalSearch } from '@/lib/storage';
+import {
+  filterPracticalOffers,
+  filterPracticalSignals,
+  normalizePracticalOffers,
+  normalizePracticalSignals,
+  normalizePublicPracticalSources,
+  practicalFeedPaths,
+  practicalPlacesPath,
+} from '@/lib/practicalData';
+
+function dateLabel(value?: string | Date | null) {
+  if (!value) return 'Date inconnue';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Date inconnue'
+    : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function offerStatusLabel(status?: string | null) {
+  const labels: Record<string, string> = {
+    ACTIVE: 'Active',
+    PENDING: 'En attente de validation',
+    UNVERIFIED: 'Non vérifiée',
+    EXPIRED: 'Expirée',
+    CANCELLED: 'Annulée',
+  };
+  return labels[status || 'UNVERIFIED'] || status || 'Non vérifiée';
+}
+
+function signalLabel(signalType?: string | null) {
+  const labels: Record<string, string> = {
+    route_bloquee: 'Route bloquée',
+    travaux: 'Travaux',
+    inondation: 'Inondation',
+    embouteillage: 'Embouteillage',
+    acces_difficile: 'Accès difficile',
+    etablissement_ferme: 'Établissement fermé',
+    service_indisponible: 'Service indisponible',
+    information_contestee: 'Information contestée',
+    mobile_money_retrait: 'Retrait Mobile Money',
+    mobile_money_depot: 'Dépôt Mobile Money',
+    mobile_money_liquidite: 'Liquidité Mobile Money',
+  };
+  return labels[signalType || ''] || signalType;
+}
+
+function openExternalUrl(value?: string | null) {
+  if (!value) return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || url.protocol === 'http:' || url.protocol === 'tel:') {
+      void Linking.openURL(url.toString());
+    }
+  } catch {
+    // Ignore malformed links returned by an external source.
+  }
+}
 
 const normalize = (value: string) =>
   value
@@ -56,6 +115,43 @@ export default function BurkinaPratiqueScreen() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const normalizedQuery = normalize(query);
   const intent = useMemo(() => parsePracticalSearch(query), [query]);
+  const feedPaths = useMemo(() => practicalFeedPaths(intent.searchText), [intent.searchText]);
+  const offersQuery = useQuery({
+    queryKey: ['mobile-pratique-offers', feedPaths.offers],
+    queryFn: () => requestJson<unknown>(feedPaths.offers),
+    staleTime: 60_000,
+    refetchOnMount: 'always',
+    refetchOnReconnect: true,
+    retry: 1,
+  });
+  const signalsQuery = useQuery({
+    queryKey: ['mobile-pratique-signals', feedPaths.signals],
+    queryFn: () => requestJson<unknown>(feedPaths.signals),
+    staleTime: 60_000,
+    refetchOnMount: 'always',
+    refetchOnReconnect: true,
+    retry: 1,
+  });
+  const publicSourcesQuery = useQuery({
+    queryKey: ['mobile-pratique-public-sources', feedPaths.publicSources],
+    queryFn: () => requestJson<unknown>(feedPaths.publicSources),
+    staleTime: 10 * 60_000,
+    refetchOnMount: 'always',
+    refetchOnReconnect: true,
+    retry: false,
+  });
+  const offers = useMemo(
+    () => filterPracticalOffers(normalizePracticalOffers(offersQuery.data), intent.searchText),
+    [intent.searchText, offersQuery.data],
+  );
+  const signals = useMemo(
+    () => filterPracticalSignals(normalizePracticalSignals(signalsQuery.data), intent.searchText),
+    [intent.searchText, signalsQuery.data],
+  );
+  const publicSources = useMemo(
+    () => normalizePublicPracticalSources(publicSourcesQuery.data),
+    [publicSourcesQuery.data],
+  );
   const results = useMemo(() => {
     if (!normalizedQuery) return [];
     const matches = practicalCategories
@@ -81,16 +177,16 @@ export default function BurkinaPratiqueScreen() {
     Keyboard.dismiss();
     const parsed = new URL(route, 'https://burkina.local');
     const routeMap: Record<string, { endpoint: string; title: string }> = {
-      '/pharmacies': { endpoint: '/places/pharmacy?limit=5000', title: 'Pharmacies' },
+      '/pharmacies': { endpoint: practicalPlacesPath('pharmacy'), title: 'Pharmacies' },
       '/urgences': { endpoint: '/urgences', title: 'Urgences' },
       '/banques': { endpoint: '/banques', title: "Retrait d'argent" },
-      '/stations': { endpoint: '/stations', title: 'Stations-service' },
-      '/boutiques': { endpoint: '/boutiques', title: 'Boutiques & artisans' },
-      '/restaurants': { endpoint: '/places?placeType=restaurant&limit=500', title: 'Restaurants' },
-      '/gares': { endpoint: '/transport', title: 'Transport' },
-      '/telephonie': { endpoint: '/telephonie', title: 'Téléphonie & réparation' },
+      '/stations': { endpoint: practicalPlacesPath('fuel'), title: 'Stations-service' },
+      '/boutiques': { endpoint: practicalPlacesPath('shop'), title: 'Boutiques & artisans' },
+      '/restaurants': { endpoint: practicalPlacesPath('restaurant'), title: 'Restaurants' },
+      '/gares': { endpoint: practicalPlacesPath('bus_station'), title: 'Transport' },
+      '/telephonie': { endpoint: practicalPlacesPath('mobile_phone'), title: 'Téléphonie & réparation' },
       '/hopitaux': { endpoint: '/places/hospital?limit=500', title: 'Hôpitaux & santé' },
-      '/marches': { endpoint: '/marches', title: 'Marchés' },
+      '/marches': { endpoint: practicalPlacesPath('marketplace'), title: 'Marchés' },
       '/hotels': { endpoint: '/places?placeType=hotel&limit=500', title: 'Hôtels & auberges' },
       '/boutiques-marches': { endpoint: '/boutiques-marches', title: 'Boutiques & marchés' },
       '/mairies-prefectures': { endpoint: '/mairies-prefectures', title: 'Mairies & préfectures' },
@@ -126,8 +222,18 @@ export default function BurkinaPratiqueScreen() {
     if (route) openRoute(route);
   };
 
+  const refreshFeeds = () => {
+    void Promise.all([offersQuery.refetch(), signalsQuery.refetch(), publicSourcesQuery.refetch()]);
+  };
+
   return (
-    <Screen title="Burkina Pratique" subtitle="Trouver un service, un lieu ou une solution" showBack>
+    <Screen
+      title="Burkina Pratique"
+      subtitle="Trouver un service, un lieu ou une solution"
+      showBack
+      refreshing={offersQuery.isRefetching || signalsQuery.isRefetching || publicSourcesQuery.isRefetching}
+      onRefresh={refreshFeeds}
+    >
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <View style={styles.heroAccent} />
         <Text style={[styles.eyebrow, { color: colors.primaryForeground }]}>POUR LA VIE QUOTIDIENNE</Text>
@@ -206,6 +312,116 @@ export default function BurkinaPratiqueScreen() {
         </View>
       ) : null}
 
+      <View style={styles.feedSection}>
+        <SectionTitle eyebrow="CONCRET MAINTENANT" title="Offres disponibles" />
+        {offersQuery.isLoading ? <LoadingState label="Chargement des offres…" /> : null}
+        {offersQuery.isError ? <ErrorState onRetry={() => void offersQuery.refetch()} /> : null}
+        {!offersQuery.isLoading && !offersQuery.isError && offers.length === 0 ? (
+          <EmptyState title="Aucune offre trouvée" description="Les offres publiées depuis le serveur apparaîtront ici." icon="tag" />
+        ) : null}
+        {offers.map((offer) => (
+          <View key={String(offer.id)} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`mobile-pratique-offer-${offer.id}`}>
+            <View style={styles.feedTitleRow}>
+              <Text style={[styles.feedTitle, { color: colors.foreground }]}>{offer.title}</Text>
+              <Text style={[styles.feedBadge, { color: colors.primary }]}>{offerStatusLabel(offer.status)}</Text>
+            </View>
+            <Text style={[styles.feedBody, { color: colors.mutedForeground }]}>{offer.description}</Text>
+            {offer.price !== null && offer.price !== undefined ? (
+              <Text style={[styles.feedMeta, { color: colors.foreground }]}>
+                {Number(offer.price).toLocaleString('fr-FR')} {offer.currency || 'XOF'}
+              </Text>
+            ) : null}
+            {offer.availability ? <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>Disponibilité indiquée : {offer.availability}</Text> : null}
+            {offer.zone || offer.placeName ? (
+              <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>{[offer.zone, offer.placeName].filter(Boolean).join(' · ')}</Text>
+            ) : null}
+            <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>
+              Source : {offer.sourceName || offer.sourceType || 'Non précisée'} · Publiée le {dateLabel(offer.publishedAt)}
+            </Text>
+            {offer.status !== 'ACTIVE' ? (
+              <Text style={[styles.feedNotice, { color: colors.mutedForeground }]}>Cette offre n’est pas présentée comme une disponibilité confirmée.</Text>
+            ) : null}
+            {offer.sourceUrl || offer.phone || offer.whatsapp ? (
+              <View style={styles.feedActions}>
+                {offer.phone ? <Pressable onPress={() => openExternalUrl(`tel:${offer.phone}`)}><Text style={[styles.feedLink, { color: colors.primary }]}>Téléphoner</Text></Pressable> : null}
+                {offer.whatsapp || offer.phone ? (
+                  <Pressable onPress={() => openExternalUrl(`https://wa.me/${(offer.whatsapp || offer.phone || '').replace(/[^\d]/g, '')}`)}>
+                    <Text style={[styles.feedLink, { color: colors.primary }]}>WhatsApp</Text>
+                  </Pressable>
+                ) : null}
+                {offer.sourceUrl ? <Pressable onPress={() => openExternalUrl(offer.sourceUrl)}><Text style={[styles.feedLink, { color: colors.primary }]}>Source</Text></Pressable> : null}
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.feedSection}>
+        <SectionTitle eyebrow="CONTEXTE CITOYEN" title="Signaux récents" />
+        {signalsQuery.isLoading ? <LoadingState label="Chargement des signaux…" /> : null}
+        {signalsQuery.isError ? <ErrorState onRetry={() => void signalsQuery.refetch()} /> : null}
+        {!signalsQuery.isLoading && !signalsQuery.isError && signals.length === 0 ? (
+          <EmptyState title="Aucun signal récent" description="Les signaux en cours disponibles sur le serveur apparaîtront ici." icon="radio" />
+        ) : null}
+        {signals.map((signal) => {
+          const expiresAt = signal.freshnessExpiresAt || signal.expiresAt;
+          const isFresh = !expiresAt || new Date(expiresAt).getTime() > Date.now();
+          return (
+            <View key={String(signal.id)} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`mobile-pratique-signal-${signal.id}`}>
+              <View style={styles.feedTitleRow}>
+                <Text style={[styles.feedTitle, { color: colors.foreground }]}>{signalLabel(signal.signalType) || signal.titre || signal.title || 'Signal citoyen'}</Text>
+                <Text style={[styles.feedBadge, { color: isFresh ? colors.primary : colors.mutedForeground }]}>{isFresh ? 'Récent' : 'À actualiser'}</Text>
+              </View>
+              {signal.description ? <Text style={[styles.feedBody, { color: colors.mutedForeground }]}>{signal.description}</Text> : null}
+              <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>{signal.localisation || 'Localisation à confirmer'}</Text>
+              <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>
+                Source : {signal.sourceName || (signal.sourceType === 'OFFICIAL' ? 'Page officielle' : 'Utilisateur BurkinaWatch')} · Publié le {dateLabel(signal.createdAt)}
+              </Text>
+              <Text style={[styles.feedNotice, { color: colors.mutedForeground }]}>Les confirmations contradictoires restent à vérifier auprès de la source.</Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={styles.feedSection}>
+        <SectionTitle eyebrow="SOURCES PUBLIQUES" title="Publications externes" />
+        {publicSourcesQuery.isLoading ? <LoadingState label="Chargement des sources publiques…" /> : null}
+        {publicSourcesQuery.isError ? <ErrorState onRetry={() => void publicSourcesQuery.refetch()} /> : null}
+        {!publicSourcesQuery.isLoading && !publicSourcesQuery.isError && publicSources.items.length === 0 ? (
+          publicSources.places.length === 0 ? (
+            <EmptyState title="Aucune publication trouvée" description="Les sources publiques correspondant à votre recherche apparaîtront ici." icon="globe" />
+          ) : null
+        ) : null}
+        {publicSources.items.slice(0, 6).map((item) => (
+          <View key={item.id} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`mobile-pratique-public-source-${item.id}`}>
+            <Text style={[styles.feedTitle, { color: colors.foreground }]}>{item.title}</Text>
+            <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>Source : {item.sourceName}</Text>
+            <Text style={[styles.feedBody, { color: colors.mutedForeground }]}>{item.description}</Text>
+            <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>Publié le {dateLabel(item.publishedAt)}</Text>
+            <Pressable onPress={() => openExternalUrl(item.sourceUrl)} accessibilityRole="link">
+              <Text style={[styles.feedLink, { color: colors.primary }]}>Voir la source d’origine</Text>
+            </Pressable>
+            <Text style={[styles.feedNotice, { color: colors.mutedForeground }]}>Information externe à vérifier auprès de la source avant toute décision.</Text>
+          </View>
+        ))}
+        {publicSources.places.slice(0, 6).map((place, index) => {
+          const tags = place.tags && typeof place.tags === 'object' ? place.tags as Record<string, unknown> : {};
+          const name = typeof place.name === 'string' ? place.name : 'Lieu issu d’une source publique';
+          const address = [place.address, place.quartier, place.ville]
+            .filter((value): value is string => typeof value === 'string' && Boolean(value))
+            .join(' · ');
+          const sourceName = typeof tags.sourceName === 'string' ? tags.sourceName : 'Source publique';
+          return (
+            <View key={String(place.id || `${name}-${index}`)} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`mobile-pratique-public-place-${place.id || index}`}>
+              <Text style={[styles.feedTitle, { color: colors.foreground }]}>{name}</Text>
+              {address ? <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>{address}</Text> : null}
+              {typeof place.placeType === 'string' ? <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>{place.placeType}</Text> : null}
+              <Text style={[styles.feedMeta, { color: colors.mutedForeground }]}>Source : {sourceName} · Fiche publique non vérifiée</Text>
+            </View>
+          );
+        })}
+      </View>
+
       <View>
         <SectionTitle eyebrow="BESOIN MAINTENANT" title="Accès rapides" />
         <View style={styles.quickGrid}>
@@ -277,6 +493,16 @@ const styles = StyleSheet.create({
   aroundTitle: { fontFamily: 'Inter_700Bold', fontSize: 15 },
   aroundBody: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17, marginTop: 3 },
   categories: { gap: 8 },
+  feedSection: { gap: 9 },
+  feedCard: { borderRadius: 15, borderWidth: 1, gap: 7, padding: 13 },
+  feedTitleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  feedTitle: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 19 },
+  feedBadge: { fontFamily: 'Inter_600SemiBold', fontSize: 10, textAlign: 'right' },
+  feedBody: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+  feedMeta: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  feedNotice: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  feedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 2 },
+  feedLink: { fontFamily: 'Inter_600SemiBold', fontSize: 11, paddingVertical: 3 },
   category: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 10, minHeight: 54, paddingHorizontal: 11 },
   categoryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
 });

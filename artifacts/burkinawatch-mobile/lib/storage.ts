@@ -80,13 +80,27 @@ export async function cachePracticalPlaces(endpoint: string, data: unknown): Pro
   );
 }
 
-export async function readCachedPracticalPlaces(endpoint: string): Promise<unknown | null> {
+export type CachedPracticalPlaces = {
+  data: unknown;
+  savedAt: string | null;
+};
+
+export async function readCachedPracticalPlacesEntry(endpoint: string): Promise<CachedPracticalPlaces | null> {
   const raw = await AsyncStorage.getItem(`${PRACTICAL_PLACES_PREFIX}${endpoint}`);
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { data?: unknown };
-    return parsed.data ?? null;
+    const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown };
+    if (!Object.prototype.hasOwnProperty.call(parsed, 'data') || parsed.data == null) return null;
+    return {
+      data: parsed.data,
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : null,
+    };
   } catch {
     return null;
   }
+}
+
+export async function readCachedPracticalPlaces(endpoint: string): Promise<unknown | null> {
+  const cached = await readCachedPracticalPlacesEntry(endpoint);
+  return cached?.data ?? null;
 }

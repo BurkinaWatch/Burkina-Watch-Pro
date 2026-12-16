@@ -6,7 +6,8 @@ import { useMemo } from 'react';
 import { useColors } from '@/hooks/useColors';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/Screen';
 import { requestJson } from '@/lib/api';
-import { cachePracticalPlaces, readCachedPracticalPlaces } from '@/lib/storage';
+import { fetchPracticalPlacesWithFallback, formatPracticalCacheDate } from '@/lib/practicalData';
+import { cachePracticalPlaces, readCachedPracticalPlacesEntry } from '@/lib/storage';
 
 type MobilePlace = {
   [key: string]: unknown;
@@ -58,7 +59,6 @@ type MobilePlace = {
 };
 
 type ApiResponse = MobilePlace[] | Record<string, unknown>;
-
 type SecurityContextItem = {
   id?: string | number;
   title?: string;
@@ -294,10 +294,10 @@ export default function MobilePlaceResultsScreen() {
   const params = useLocalSearchParams<{ endpoint?: string; title?: string; filter?: string }>();
   const endpoint = params.endpoint || '/places?placeType=shop&limit=500';
   const title = params.title || 'Résultats';
-  const query = useQuery<ApiResponse>({
+  const query = useQuery({
     queryKey: ['mobile-practical-places', endpoint],
-    queryFn: async () => {
-      try {
+    queryFn: () => fetchPracticalPlacesWithFallback(
+      async () => {
         const data = endpoint === '/boutiques-marches'
           ? await Promise.all([
               requestJson<ApiResponse>('/boutiques'),
@@ -307,17 +307,19 @@ export default function MobilePlaceResultsScreen() {
               marches: Array.isArray(marches) ? marches : marches.marches || [],
             }))
           : await requestJson<ApiResponse>(endpoint);
-        await cachePracticalPlaces(endpoint, data);
         return data;
-      } catch (error) {
-        const cached = await readCachedPracticalPlaces(endpoint);
-        if (cached) return cached as ApiResponse;
-        throw error;
-      }
-    },
+      },
+      (data) => cachePracticalPlaces(endpoint, data),
+      () => readCachedPracticalPlacesEntry(endpoint) as Promise<{ data: ApiResponse; savedAt: string | null } | null>,
+    ),
     retry: 1,
+    refetchOnMount: 'always',
+    refetchOnReconnect: true,
   });
-  const places = useMemo(() => normalizePlaces(query.data || [], endpoint), [endpoint, query.data]);
+  const places = useMemo(
+    () => normalizePlaces(query.data?.data || [], endpoint),
+    [endpoint, query.data?.data],
+  );
   const supportsPlaceVerification = endpoint.startsWith('/places');
 
   return (
@@ -333,6 +335,14 @@ export default function MobilePlaceResultsScreen() {
           <Feather name="info" size={15} color={colors.primary} />
           <Text style={[styles.filterText, { color: colors.foreground }]}>
             {params.filter} — la disponibilité inconnue reste à confirmer.
+          </Text>
+        </View>
+      ) : null}
+      {query.data?.isCachedFallback ? (
+        <View style={[styles.cacheNotice, { backgroundColor: colors.muted, borderColor: colors.border }]} accessibilityRole="alert">
+          <Feather name="wifi-off" size={15} color={colors.destructive} />
+          <Text style={[styles.filterText, { color: colors.foreground }]}>
+            Hors ligne : catalogue de secours enregistré le {formatPracticalCacheDate(query.data.cachedAt)}. Actualisez lorsque la connexion revient.
           </Text>
         </View>
       ) : null}
@@ -469,6 +479,7 @@ const styles = StyleSheet.create({
   validationRow: { borderTopColor: '#e2e8f0', borderTopWidth: 1, flexDirection: 'row', gap: 16, paddingTop: 9 },
   validationText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   filterNotice: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 10 },
+  cacheNotice: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 10 },
   filterText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
   backLink: { alignItems: 'center', flexDirection: 'row', gap: 7, justifyContent: 'center', paddingVertical: 12 },
   backLinkText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },

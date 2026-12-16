@@ -6,7 +6,7 @@ L’application mobile est un compagnon natif du site BurkinaWatch. Elle conserv
 
 | Web | Mobile | Données / permissions | Hors-ligne |
 | --- | --- | --- | --- |
-| `/` | Accueil | `GET /api/signalements`, `GET /api/stats` | État vide ou erreur explicite, sans fausse donnée |
+| `/` | Accueil | `GET /api/signalements`, `GET /api/stats` | Même source serveur; état vide ou erreur explicite |
 | `/feed`, `/fil-actualite` | Fil d’actualité | `GET /api/signalements` | Rechargement manuel |
 | `/carte` | Carte & services | `GET /api/signalements`, localisation au premier geste | La carte reste consultable; la position n’est pas inventée |
 | `/publier` | Nouveau signalement | Caméra et localisation facultatives; brouillons dans AsyncStorage | Brouillon local conservé |
@@ -23,9 +23,21 @@ L’écran **Services disponibles** ne propose que les parcours qui restent fonc
 - sécurité et mobilité : urgences/SOS, stations-service, gares routières et suivi en direct ;
 - vie quotidienne : pharmacies, hôpitaux, restaurants, hôtels et banques ;
 - information et citoyenneté : marchés, boutiques, téléphonie, fil d’actualité et notifications ;
-- recherche guidée : **Burkina Pratique**, avec les mêmes résultats API dans l’écran mobile.
+- recherche guidée : **Burkina Pratique**, avec les mêmes catalogues et flux API que l’explorateur Web.
 
 Les pages Web qui ne disposent pas d’un écran mobile ou d’un contrat API mobile ne sont pas affichées dans l’APK. L’application ne tente donc pas d’ouvrir une route Web absente de sa configuration et n’affiche pas de faux parcours indisponibles.
+
+## Parité Burkina Pratique
+
+| Données affichées | Web | Mobile | Contrat et actualisation |
+| --- | --- | --- | --- |
+| Lieux référencés | `GET /api/places?placeType=…` | Même route pour pharmacies, carburant, restaurants, commerces, marchés et téléphonie | Même catalogue serveur; le mobile garde un cache de secours local uniquement si la requête échoue et affiche l’heure d’enregistrement |
+| Offres | `GET /api/pratique/offers?limit=24` | Même route et limite; 6 résultats visibles au plus | Réponse tableau; la recherche applique les mêmes termes aux titres, descriptions, catégories, zones et lieux |
+| Signaux récents | `GET /api/pratique/signals?limit=12` | Même route et limite; 4 résultats visibles au plus | Réponse tableau; les dates, sources et expirations sont affichées sans transformer les confirmations en garanties |
+| Publications et sources publiques | `GET /api/pratique/public-sources?search=…` | Même route, avec le même terme de recherche | Enveloppe `{ places, items, sources }`; le mobile distingue les lieux publics non vérifiés des publications et garde les liens d’origine |
+| Signalements et statistiques | `GET /api/signalements`, `GET /api/stats` | Mêmes routes sur l’accueil et le fil | Données métier exclusivement servies par l’API; rafraîchissement manuel disponible |
+
+Les catégories, icônes, raccourcis, recherches récentes et filtres de navigation sont des éléments d’interface locaux; ils ne remplacent pas les données métier. L’écran mobile garde une présentation en liste, sans carte d’exploration Web ni panneau d’administration des sources Facebook. Les trois flux Burkina Pratique ont chacun des états de chargement, d’erreur/réessai et de résultat vide. Le geste d’actualisation recharge les routes serveur. La durée de cache React Query est bornée; à la réouverture de l’écran, les flux sont revalidés auprès de l’API.
 
 ## Limites contractuelles documentées
 
