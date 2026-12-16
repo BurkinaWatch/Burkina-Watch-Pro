@@ -516,10 +516,19 @@ test("admin mutations enforce primary admin protection and record audit trail en
     const offerRes = await fetch(`${baseUrl}/api/admin/offers/offer-1/moderation`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "APPROVED" }),
+      body: JSON.stringify({ status: "APPROVED", note: "Offre vérifiée par l’équipe." }),
     });
     assert.equal(offerRes.status, 200);
     assert.equal((await offerRes.json() as { status: string }).status, "APPROVED");
+    const offerAudit = ctx.auditEntries.find((entry) => entry.action === "ADMIN_MODERATE_OFFER");
+    assert(offerAudit, "offer moderation should be recorded in the audit log");
+    assert.equal(offerAudit.resourceType, "offer");
+    assert.equal(offerAudit.resourceId, "offer-1");
+    assert.deepEqual(offerAudit.details, {
+      title: "Livraison eau potable secteur 15",
+      status: "APPROVED",
+      note: "Offre vérifiée par l’équipe.",
+    });
 
     // Refresh the same offer through the public practical route used by mobile.
     const refreshedOffersRes = await fetch(`${baseUrl}/api/pratique/offers`);
