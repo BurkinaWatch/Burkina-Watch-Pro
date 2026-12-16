@@ -39,7 +39,7 @@ case "$*" in
     printf '%s\n' typecheck >> "$RELEASE_CHECK_TEST_LOG"
     ;;
   "run build:artifacts")
-    printf '%s\n' build:artifacts >> "$RELEASE_CHECK_TEST_LOG"
+    printf 'build:artifacts:%s\n' "${METRO_PORT:-unset}" >> "$RELEASE_CHECK_TEST_LOG"
     ;;
   "run build")
     # The root build currently expands to "typecheck && build:artifacts".
@@ -60,7 +60,7 @@ if ! PATH="$sandbox/bin:$PATH" RELEASE_CHECK_TEST_LOG="$command_log" \
   exit 1
 fi
 
-expected=$'install\ntypecheck\nbuild:artifacts'
+expected=$'install\ntypecheck\nbuild:artifacts:8083'
 actual="$(cat "$command_log")"
 if [[ "$actual" != "$expected" ]]; then
   echo "Release check test failed: unexpected command sequence." >&2

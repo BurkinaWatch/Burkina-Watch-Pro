@@ -1,5 +1,5 @@
 - [Portage legacy full-stack](legacy-artifact-ports.md) — les routes legacy gardent leur préfixe API et leurs imports relatifs doivent suivre le nouvel emplacement.
-- [Build Expo statique](expo-build-port.md) — le script de build mobile suppose localhost:8081; il entre en conflit avec le serveur mockup-sandbox déjà actif.
+- [Build Expo statique](expo-build-port.md) — fournir un port Metro distinct de celui du mockup-sandbox aux builds mobiles isolés.
 - [Compatibilité SecureStore Expo](expo-secure-store-web.md) — le preview Web peut manquer les méthodes natives; garder un fallback conditionnel sans remplacer SecureStore natif.
 - [Installation post-fusion](post-merge-install.md) — ne pas forcer le mode hors ligne; le lockfile peut référencer un paquet absent du cache local.
 - [Validation isolée](release-check-isolation.md) — isoler les dépendances et exécuter les builds lourds séquentiellement pour préserver Metro, Vite et la mémoire du workspace.
