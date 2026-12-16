@@ -15,5 +15,6 @@ export function useAuth() {
     user: user || undefined,
     isLoading,
     isAuthenticated: !!user && !error,
+    isAdmin: user?.role === "admin",
   };
 }

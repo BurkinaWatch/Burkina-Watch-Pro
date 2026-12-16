@@ -16,7 +16,7 @@ interface HamburgerMenuProps {
 
 export default function HamburgerMenu({ open, onOpenChange }: HamburgerMenuProps) {
   const [location, setLocation] = useLocation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isAdmin, user } = useAuth();
   const { t } = useTranslation();
   const { toast } = useToast();
 
@@ -287,6 +287,19 @@ export default function HamburgerMenu({ open, onOpenChange }: HamburgerMenuProps
                 </Link>
                 {isAuthenticated && (
                   <>
+                    {isAdmin && (
+                      <Link href="/admin">
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start gap-3 h-11 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 transition-all duration-200 group"
+                          onClick={() => onOpenChange(false)}
+                          data-testid="menu-administration"
+                        >
+                          <Shield className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold">Administration</span>
+                        </Button>
+                      </Link>
+                    )}
                     <Link href="/profil">
                       <Button
                         variant="ghost"

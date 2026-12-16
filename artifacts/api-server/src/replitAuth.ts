@@ -11,6 +11,7 @@ import {
 } from "./securityConfig";
 import { requireAuthenticatedUser } from "./authorization";
 import { getDatabaseUrl } from "./databaseConfig";
+import { isProtectedAdminEmail } from "./adminConfig";
 
 // Désactivé en production Railway pour éviter le crash OIDC
 const isProduction = process.env.NODE_ENV === "production" && !process.env.REPL_ID;
@@ -58,10 +59,17 @@ export async function setupAuth(app: Express) {
       if (user.isAnonymous) {
         return cb(null, null);
       }
+      let effectiveUser = user;
+      if (isProtectedAdminEmail(user.email) && user.role !== "admin") {
+        effectiveUser = (await storage.updateUserRole(user.id, "admin")) ?? {
+          ...user,
+          role: "admin",
+        };
+      }
       // Wrap user with claims.sub for compatibility with routes expecting OIDC-style user
       const wrappedUser = {
-        ...user,
-        claims: { sub: user.id }
+        ...effectiveUser,
+        claims: { sub: effectiveUser.id }
       };
       cb(null, wrappedUser);
     } catch (err) {
@@ -296,7 +304,15 @@ async function mobileBearerAuthentication(
     return;
   }
 
-  req.user = { ...user, claims: { sub: user.id } };
+  let effectiveUser = user;
+  if (isProtectedAdminEmail(user.email) && user.role !== "admin") {
+    effectiveUser = (await storage.updateUserRole(user.id, "admin")) ?? {
+      ...user,
+      role: "admin",
+    };
+  }
+
+  req.user = { ...effectiveUser, claims: { sub: effectiveUser.id } };
   (req as any).isAuthenticated = () => true;
   next();
 }

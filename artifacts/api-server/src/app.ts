@@ -5,6 +5,7 @@ import healthRouter from "./routes/health";
 import { registerRoutes } from "./routes/routes";
 import { logger } from "./lib/logger";
 import { applySecurityMiddlewares } from "./securityHardening";
+import { storage } from "./storage";
 
 const app: Express = express();
 
@@ -52,6 +53,14 @@ app.use("/api", healthRouter);
 
 export async function initializeApp() {
   await registerRoutes(app);
+  try {
+    const promoted = await storage.ensureProtectedAdminAccounts();
+    if (promoted > 0) {
+      logger.info({ promoted }, "Promoted configured primary admin account(s)");
+    }
+  } catch (error) {
+    logger.warn({ err: error }, "Unable to bootstrap configured admin accounts at startup");
+  }
 }
 
 export default app;

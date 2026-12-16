@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Moon, Sun, Menu, Bell, LogIn, User, EyeOff, Eye } from "lucide-react";
+import { Moon, Sun, Menu, Bell, LogIn, User, EyeOff, Eye, ShieldCheck } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { useStealthMode } from "./StealthModeProvider";
 import { useAuth } from "@/hooks/useAuth";
@@ -48,7 +48,7 @@ function UnreadBadge() {
 export default function Header({ onMenuClick, showNotifications = true, showLogout = true }: HeaderProps) {
   const { theme, setTheme } = useTheme();
   const { isStealthMode, toggleStealthMode } = useStealthMode();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isAdmin, user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [location, setLocation] = useLocation();
   const { t } = useTranslation();
@@ -111,6 +111,20 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
           <OfflineIndicator />
           {isAuthenticated ? (
             <>
+              {isAdmin && (
+                <Link href="/admin">
+                  <Button
+                    variant={location === "/admin" ? "default" : "outline"}
+                    size="sm"
+                    className="gap-1.5"
+                    data-testid="button-admin-link"
+                    title="Console d'administration"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span className="hidden md:inline text-xs font-semibold">Administration</span>
+                  </Button>
+                </Link>
+              )}
               {showNotifications && (
                 <Button
                   variant="ghost"

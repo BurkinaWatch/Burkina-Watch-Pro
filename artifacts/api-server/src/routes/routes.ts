@@ -33,6 +33,7 @@ import {
 import { createMobileSessionsHandler } from "../mobileSessions";
 import { csrfProtection, issueCsrfToken } from "../csrfProtection";
 import { getAuthenticatedUserId } from "../authorization";
+import { registerAdminRoutes, requireAdmin } from "./adminRoutes";
 import { streetviewConfig } from "../streetviewConfig";
 import { ImagePrivacyError } from "../imagePrivacy";
 import {
@@ -1940,6 +1941,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages[parsed.data.status],
       );
 
+      storage.logAudit({
+        userId: req.user.claims.sub,
+        action: "ADMIN_MODERATE_PLACE_CONTRIBUTION",
+        resourceType: "signalement",
+        resourceId: req.params.id,
+        details: {
+          status: parsed.data.status,
+          note: parsed.data.note?.trim() || null,
+        },
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log moderation contribution:", err));
+
       res.json(contribution);
     } catch (error) {
       console.error("Error moderating place contribution:", error);
@@ -2863,6 +2878,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         if (!candidate) return res.status(404).json({ error: "Candidat introuvable ou déjà modéré" });
         // Approval only changes candidate status; it does not fabricate an official place.
+        storage.logAudit({
+          userId: req.user.claims.sub,
+          action: "ADMIN_MODERATE_PLACE_CANDIDATE",
+          resourceType: "place_experience_candidate",
+          resourceId: candidate.id,
+          details: {
+            status: parsed.data.status,
+            note: parsed.data.note ?? null,
+          },
+          ipAddress: req.ip,
+          userAgent: req.get("user-agent"),
+          severity: "info",
+        }).catch((err) => console.error("[AUDIT] Erreur log moderation candidat:", err));
+
         res.json({
           id: candidate.id,
           status: candidate.status,
@@ -4919,11 +4948,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/stations/refresh", async (req, res) => {
+  app.post("/api/stations/refresh", requireAdmin, async (req: any, res) => {
     try {
       const { stationsService } = await import("../stationsService");
       stationsService.markAsUpdated();
       const stats = stationsService.getStats();
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_REFRESH_STATIONS",
+        resourceType: "stations",
+        details: { stats },
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log stations refresh:", err));
       res.json({ 
         message: "Données des stations-service actualisées",
         ...stats
@@ -4937,14 +4975,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ----------------------------------------
   // ROUTES LIEUX VÉRIFIÉS (OpenStreetMap)
   // ----------------------------------------
-  app.post("/api/places/sync", isAuthenticated, async (req: any, res) => {
+  app.post("/api/places/sync", requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== "admin") {
-        return res.status(403).json({ error: "Non autorisé" });
-      }
-
       overpassService.syncAllPlaces().catch(err => console.error("Sync error:", err));
+
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_SYNC_PLACES",
+        resourceType: "places",
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log places sync:", err));
       
       res.json({ message: "Synchronisation démarrée en arrière-plan" });
     } catch (error) {
@@ -5246,14 +5288,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/stations/sync-extended", isAuthenticated, async (req: any, res) => {
+  app.post("/api/stations/sync-extended", requireAdmin, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const user = await storage.getUser(userId);
-      
-      if (user?.role !== "admin") {
-        return res.status(403).json({ error: "Accès non autorisé" });
-      }
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_SYNC_STATIONS_EXTENDED",
+        resourceType: "stations",
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log sync stations:", err));
 
       res.json({ message: "Synchronisation étendue des stations-service lancée en arrière-plan" });
       
@@ -5267,16 +5311,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Migration routes for hardcoded data to OSM format
-  app.post("/api/places/migrate", isAuthenticated, async (req: any, res) => {
+  app.post("/api/places/migrate", requireAdmin, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const user = await storage.getUser(userId);
-      
-      if (user?.role !== "admin") {
-        return res.status(403).json({ error: "Acces non autorise" });
-      }
-
       const stats = await dataMigrationService.migrateAll();
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_MIGRATE_PLACES",
+        resourceType: "places",
+        details: { stats },
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "warning",
+      }).catch((err) => console.error("[AUDIT] Erreur log migrate places:", err));
       res.json({ 
         message: "Migration des donnees hardcodees terminee",
         stats 
@@ -5287,15 +5333,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/places/migration-status", isAuthenticated, async (req: any, res) => {
+  app.get("/api/places/migration-status", requireAdmin, async (_req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const user = await storage.getUser(userId);
-      
-      if (user?.role !== "admin") {
-        return res.status(403).json({ error: "Acces non autorise" });
-      }
-      
       const status = await dataMigrationService.getMigrationStatus();
       res.json(status);
     } catch (error) {
@@ -5317,10 +5356,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/bulletin-citoyen/refresh", async (req, res) => {
+  app.post("/api/bulletin-citoyen/refresh", requireAdmin, async (req: any, res) => {
     try {
       clearCache();
       const bulletins = await fetchBulletins();
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_REFRESH_BULLETIN",
+        resourceType: "bulletin",
+        details: { count: bulletins.length },
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log bulletin refresh:", err));
       res.json({ message: "Cache actualisé", count: bulletins.length });
     } catch (error) {
       console.error("Erreur actualisation bulletin:", error);
@@ -6249,14 +6297,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  app.post("/api/ouaga3d/trigger-ingestion", isAuthenticated, async (req: any, res) => {
+  app.post("/api/ouaga3d/trigger-ingestion", requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== "admin") {
-        return res.status(403).json({ error: "Accès réservé aux administrateurs" });
-      }
-
       const result = await ouaga3dService.triggerManualIngestion();
+      storage.logAudit({
+        userId: getAuthenticatedUserId(req),
+        action: "ADMIN_TRIGGER_OUAGA3D",
+        resourceType: "ouaga3d",
+        details: { result },
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        severity: "info",
+      }).catch((err) => console.error("[AUDIT] Erreur log ouaga3d ingestion:", err));
       res.json(result);
     } catch (error) {
       console.error("Erreur trigger ingestion:", error);
@@ -7717,6 +7769,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     },
   );
+
+  registerAdminRoutes(app);
 
   const httpServer = createServer(app);
 

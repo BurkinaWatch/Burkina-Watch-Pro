@@ -98,6 +98,7 @@ if (typeof window !== "undefined") {
         const key = query.queryKey.map(String).join("/");
         return ![
           "/api/auth",
+          "/api/admin",
           "/api/notifications",
           "/api/tracking",
           "/api/panic",

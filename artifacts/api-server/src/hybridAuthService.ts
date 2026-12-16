@@ -8,6 +8,7 @@ import {
   OTP_TTL_MS,
   verifyOtpRecord,
 } from "./otpSecurity";
+import { isProtectedAdminEmail, resolveRoleForEmail } from "./adminConfig";
 
 function normalizePhoneNumber(phone: string): string {
   let cleaned = phone.replace(/\D/g, '');
@@ -121,17 +122,19 @@ export async function verifyOtp(
       user = await storage.getUserByPhone(normalizedIdentifier);
     }
 
+    const normalizedEmail = type === 'email' ? normalizedIdentifier.trim().toLowerCase() : null;
+
     if (!user) {
       const userId = crypto.randomUUID();
       const userData: any = {
         id: userId,
         isAnonymous: false,
         authProvider: type === 'email' ? 'email' : 'phone',
-        role: 'user',
+        role: normalizedEmail ? resolveRoleForEmail(normalizedEmail, 'user') : 'user',
       };
       
       if (type === 'email') {
-        userData.email = normalizedIdentifier;
+        userData.email = normalizedEmail;
       } else {
         userData.telephone = normalizedIdentifier;
       }
@@ -141,16 +144,30 @@ export async function verifyOtp(
       const updateData: any = {
         isAnonymous: false,
         authProvider: type === 'email' ? 'email' : 'phone',
-        role: user.role === 'guest' ? 'user' : user.role,
+        role: normalizedEmail
+          ? resolveRoleForEmail(normalizedEmail, user.role)
+          : user.role === 'guest'
+            ? 'user'
+            : user.role,
       };
       
       if (type === 'email') {
-        updateData.email = normalizedIdentifier;
+        updateData.email = normalizedEmail;
       } else {
         updateData.telephone = normalizedIdentifier;
       }
       
       user = await storage.updateUserProfile(user.id, updateData);
+      if (normalizedEmail && isProtectedAdminEmail(normalizedEmail) && user && user.role !== 'admin') {
+        user = (await storage.updateUserRole(user.id, 'admin')) ?? user;
+      }
+    } else if (
+      (normalizedEmail && isProtectedAdminEmail(normalizedEmail)) ||
+      isProtectedAdminEmail(user.email)
+    ) {
+      if (user.role !== 'admin') {
+        user = (await storage.updateUserRole(user.id, 'admin')) ?? user;
+      }
     }
 
     return { 

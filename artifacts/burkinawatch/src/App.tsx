@@ -9,6 +9,7 @@ import { StealthModeProvider } from "@/components/StealthModeProvider";
 import { HelmetProvider } from "react-helmet-async";
 import { useAuth } from "@/hooks/useAuth";
 import AuthGuard from "@/components/AuthGuard";
+import AdminGuard from "@/components/AdminGuard";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { InteractiveTutorial } from "@/components/InteractiveTutorial";
 import { WifiOff, Loader2 } from "lucide-react";
@@ -70,6 +71,7 @@ const Ministeres = lazy(() => import("@/pages/Ministeres"));
 const LieuxDeCulte = lazy(() => import("@/pages/LieuxDeCulte"));
 const BurkinaPratique = lazy(() => import("@/pages/BurkinaPratique"));
 const PublierOffre = lazy(() => import("@/pages/PublierOffre"));
+const Admin = lazy(() => import("@/pages/Admin"));
 
 function PageLoader() {
   return (
@@ -138,6 +140,7 @@ function Router() {
         <Route path="/connexion" component={Connexion} />
         <Route path="/login" component={Connexion} />
         <Route path="/guide" component={Guide} />
+        <Route path="/admin">{() => <AdminGuard><Admin /></AdminGuard>}</Route>
         <Route component={NotFound} />
       </Switch>
     </Suspense>

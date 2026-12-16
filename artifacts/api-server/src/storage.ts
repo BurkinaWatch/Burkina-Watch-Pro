@@ -76,11 +76,13 @@ import {
   cameraAgents,
   agentCameraBindings,
   agentMediaSessions,
+  placeExperienceCandidates,
 } from "@workspace/db";
 import { db } from "./db";
-import { eq, desc, and, or, sql, isNull, isNotNull, inArray, notInArray, gt, lt, lte, ne } from "drizzle-orm";
+import { eq, desc, and, or, sql, isNull, isNotNull, inArray, notInArray, gt, gte, lt, lte, ne, ilike } from "drizzle-orm";
 import { sanitizeImageDataUrl, sanitizeSignalementMedia } from "./imagePrivacy";
 import { streetviewConfig } from "./streetviewConfig";
+import { getConfiguredAdminEmails, isProtectedAdminEmail, resolveRoleForEmail } from "./adminConfig";
 
 const baseSignalementSelection = {
   id: signalements.id,
@@ -539,7 +541,12 @@ export class DbStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const normalizedEmail = email.trim().toLowerCase();
+    const result = await db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.email}) = ${normalizedEmail}`)
+      .limit(1);
     return result[0];
   }
 
@@ -710,12 +717,13 @@ export class DbStorage implements IStorage {
   }
 
   async associateEmailWithUser(userId: string, email: string): Promise<User | undefined> {
+    const normalizedEmail = email.trim().toLowerCase();
     const [user] = await db
       .update(users)
       .set({
-        email,
+        email: normalizedEmail,
         isAnonymous: false,
-        role: "trusted",
+        role: resolveRoleForEmail(normalizedEmail, "trusted"),
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
@@ -2795,6 +2803,651 @@ L'équipe Burkina Watch
       .where(eq(virtualTours.id, tourId));
     
     return { reportCount: newReportCount, status: newStatus };
+  }
+
+  // ============================================
+  // ADMINISTRATION & ANALYTICS
+  // ============================================
+
+  async ensureProtectedAdminAccounts(): Promise<number> {
+    const adminEmails = Array.from(getConfiguredAdminEmails());
+    let promoted = 0;
+
+    for (const email of adminEmails) {
+      const existing = await this.getUserByEmail(email);
+      if (existing && (existing.role !== "admin" || existing.isAnonymous)) {
+        await db
+          .update(users)
+          .set({
+            role: "admin",
+            isAnonymous: false,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, existing.id));
+        promoted++;
+      }
+    }
+
+    return promoted;
+  }
+
+  async updateUserRole(userId: string, role: string): Promise<User | undefined> {
+    const [updated] = await db
+      .update(users)
+      .set({
+        role,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  }
+
+  async getAdminOverview(days = 14): Promise<{
+    kpis: {
+      totalUsers: number;
+      onlineUsers: number;
+      adminCount: number;
+      moderatorCount: number;
+      newUsersLast7Days: number;
+      totalSignalements: number;
+      pendingSignalements: number;
+      inProgressSignalements: number;
+      resolvedSignalements: number;
+      rejectedSignalements: number;
+      sosCount: number;
+      panicAlertsCount: number;
+      panicAlertsLast24h: number;
+      activeProtectedTrips: number;
+      totalPlaces: number;
+      totalOffers: number;
+      pendingOffers: number;
+      pendingPlaceContributions: number;
+      pendingPlaceExperienceCandidates: number;
+    };
+    byStatus: Array<{ status: string; count: number }>;
+    byCategory: Array<{ category: string; count: number }>;
+    topZones: Array<{ zone: string; count: number }>;
+    trends: Array<{
+      date: string;
+      signalements: number;
+      sos: number;
+      resolved: number;
+      users: number;
+    }>;
+  }> {
+    const clampedDays = Math.min(Math.max(Number(days) || 14, 7), 90);
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000);
+    const oneDayAgo = new Date(now.getTime() - 86_400_000);
+    const trendStart = new Date(now.getTime() - (clampedDays - 1) * 86_400_000);
+    trendStart.setUTCHours(0, 0, 0, 0);
+
+    const [
+      userCounts,
+      onlineUsers,
+      sigCounts,
+      panicCounts,
+      activeTripsCount,
+      placesCount,
+      offerCounts,
+      pendingCandidatesCount,
+      byStatusRows,
+      byCategoryRows,
+      topZoneRows,
+      sigTrendRows,
+      userTrendRows,
+    ] = await Promise.all([
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          admins: sql<number>`count(*) filter (where ${users.role} = 'admin')::int`,
+          moderators: sql<number>`count(*) filter (where ${users.role} in ('moderateur', 'moderator'))::int`,
+          newLast7Days: sql<number>`count(*) filter (where ${users.createdAt} >= ${sevenDaysAgo})::int`,
+        })
+        .from(users)
+        .then((r) => r[0]),
+      this.countOnlineUsers(),
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          pending: sql<number>`count(*) filter (where ${signalements.statut} = 'en_attente')::int`,
+          inProgress: sql<number>`count(*) filter (where ${signalements.statut} = 'en_cours')::int`,
+          resolved: sql<number>`count(*) filter (where ${signalements.statut} = 'resolu')::int`,
+          rejected: sql<number>`count(*) filter (where ${signalements.statut} = 'rejete')::int`,
+          sosCount: sql<number>`count(*) filter (where ${signalements.isSOS} = true)::int`,
+          pendingPlaceContributions: sql<number>`count(*) filter (where ${signalements.contributionType} is not null and ${signalements.moderationStatus} in ('pending', 'needs_info'))::int`,
+        })
+        .from(signalements)
+        .then((r) => r[0]),
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          last24h: sql<number>`count(*) filter (where ${panicAlerts.createdAt} >= ${oneDayAgo})::int`,
+        })
+        .from(panicAlerts)
+        .then((r) => r[0]),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(trackingSessions)
+        .where(and(eq(trackingSessions.isActive, true), eq(trackingSessions.protectionStatus, "active")))
+        .then((r) => r[0]?.count || 0),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(places)
+        .then((r) => r[0]?.count || 0),
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          pending: sql<number>`count(*) filter (where ${offers.status} = 'PENDING')::int`,
+        })
+        .from(offers)
+        .then((r) => r[0]),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(placeExperienceCandidates)
+        .where(eq(placeExperienceCandidates.status, "PENDING"))
+        .then((r) => r[0]?.count || 0)
+        .catch(() => 0),
+      db
+        .select({
+          status: sql<string>`coalesce(${signalements.statut}, 'en_attente')`,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(signalements)
+        .groupBy(signalements.statut),
+      db
+        .select({
+          category: signalements.categorie,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(signalements)
+        .groupBy(signalements.categorie)
+        .orderBy(desc(sql`count(*)`)),
+      db
+        .select({
+          zone: sql<string>`coalesce(nullif(trim(${signalements.localisation}), ''), 'Non spécifiée')`,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(signalements)
+        .groupBy(sql`coalesce(nullif(trim(${signalements.localisation}), ''), 'Non spécifiée')`)
+        .orderBy(desc(sql`count(*)`))
+        .limit(10),
+      db
+        .select({
+          day: sql<string>`to_char(date_trunc('day', ${signalements.createdAt}), 'YYYY-MM-DD')`,
+          signalements: sql<number>`count(*)::int`,
+          sos: sql<number>`count(*) filter (where ${signalements.isSOS} = true)::int`,
+          resolved: sql<number>`count(*) filter (where ${signalements.statut} = 'resolu')::int`,
+        })
+        .from(signalements)
+        .where(gte(signalements.createdAt, trendStart))
+        .groupBy(sql`date_trunc('day', ${signalements.createdAt})`),
+      db
+        .select({
+          day: sql<string>`to_char(date_trunc('day', ${users.createdAt}), 'YYYY-MM-DD')`,
+          users: sql<number>`count(*)::int`,
+        })
+        .from(users)
+        .where(gte(users.createdAt, trendStart))
+        .groupBy(sql`date_trunc('day', ${users.createdAt})`),
+    ]);
+
+    const sigTrendMap = new Map(sigTrendRows.map((row) => [row.day, row]));
+    const userTrendMap = new Map(userTrendRows.map((row) => [row.day, row.users]));
+
+    const trends: Array<{
+      date: string;
+      signalements: number;
+      sos: number;
+      resolved: number;
+      users: number;
+    }> = [];
+
+    for (let i = 0; i < clampedDays; i++) {
+      const dayDate = new Date(trendStart.getTime() + i * 86_400_000);
+      const key = dayDate.toISOString().slice(0, 10);
+      const sigRow = sigTrendMap.get(key);
+      trends.push({
+        date: key,
+        signalements: sigRow?.signalements || 0,
+        sos: sigRow?.sos || 0,
+        resolved: sigRow?.resolved || 0,
+        users: userTrendMap.get(key) || 0,
+      });
+    }
+
+    return {
+      kpis: {
+        totalUsers: userCounts?.total || 0,
+        onlineUsers,
+        adminCount: userCounts?.admins || 0,
+        moderatorCount: userCounts?.moderators || 0,
+        newUsersLast7Days: userCounts?.newLast7Days || 0,
+        totalSignalements: sigCounts?.total || 0,
+        pendingSignalements: sigCounts?.pending || 0,
+        inProgressSignalements: sigCounts?.inProgress || 0,
+        resolvedSignalements: sigCounts?.resolved || 0,
+        rejectedSignalements: sigCounts?.rejected || 0,
+        sosCount: sigCounts?.sosCount || 0,
+        panicAlertsCount: panicCounts?.total || 0,
+        panicAlertsLast24h: panicCounts?.last24h || 0,
+        activeProtectedTrips: activeTripsCount,
+        totalPlaces: placesCount,
+        totalOffers: offerCounts?.total || 0,
+        pendingOffers: offerCounts?.pending || 0,
+        pendingPlaceContributions: sigCounts?.pendingPlaceContributions || 0,
+        pendingPlaceExperienceCandidates: pendingCandidatesCount,
+      },
+      byStatus: byStatusRows,
+      byCategory: byCategoryRows,
+      topZones: topZoneRows,
+      trends,
+    };
+  }
+
+  async getAdminUsers(filters?: {
+    search?: string;
+    role?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{
+    users: Array<{
+      id: string;
+      email: string | null;
+      firstName: string | null;
+      lastName: string | null;
+      telephone: string | null;
+      ville: string | null;
+      role: string | null;
+      isAnonymous: boolean;
+      authProvider: string | null;
+      userPoints: number;
+      userLevel: string;
+      createdAt: Date | null;
+      updatedAt: Date | null;
+      signalementsCount: number;
+      activeMobileSessionsCount: number;
+      isProtectedAdmin: boolean;
+    }>;
+    total: number;
+  }> {
+    const conditions: any[] = [];
+    if (filters?.role && filters.role !== "all") {
+      conditions.push(eq(users.role, filters.role));
+    }
+    if (filters?.search?.trim()) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(users.email, pattern),
+          ilike(users.firstName, pattern),
+          ilike(users.lastName, pattern),
+          ilike(users.telephone, pattern),
+          ilike(users.ville, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const limit = Math.min(Math.max(filters?.limit || 50, 1), 200);
+    const offset = Math.max(filters?.offset || 0, 0);
+
+    const [rows, totalResult] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          telephone: users.telephone,
+          ville: users.ville,
+          role: users.role,
+          isAnonymous: users.isAnonymous,
+          authProvider: users.authProvider,
+          userPoints: users.userPoints,
+          userLevel: users.userLevel,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+        })
+        .from(users)
+        .where(whereClause)
+        .orderBy(desc(users.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(users)
+        .where(whereClause)
+        .then((r) => r[0]?.count || 0),
+    ]);
+
+    const userIds = rows.map((row) => row.id);
+    const [sigCountRows, sessionCountRows] = userIds.length > 0
+      ? await Promise.all([
+          db
+            .select({
+              userId: signalements.userId,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(signalements)
+            .where(inArray(signalements.userId, userIds))
+            .groupBy(signalements.userId),
+          db
+            .select({
+              userId: refreshTokens.userId,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(refreshTokens)
+            .where(
+              and(
+                inArray(refreshTokens.userId, userIds),
+                isNull(refreshTokens.revokedAt),
+                gt(refreshTokens.expiresAt, new Date()),
+              ),
+            )
+            .groupBy(refreshTokens.userId),
+        ])
+      : [[], []];
+
+    const sigMap = new Map(sigCountRows.map((row) => [row.userId, row.count]));
+    const sessionMap = new Map(sessionCountRows.map((row) => [row.userId, row.count]));
+
+    return {
+      users: rows.map((row) => ({
+        ...row,
+        signalementsCount: sigMap.get(row.id) || 0,
+        activeMobileSessionsCount: sessionMap.get(row.id) || 0,
+        isProtectedAdmin: isProtectedAdminEmail(row.email),
+      })),
+      total: totalResult,
+    };
+  }
+
+  async getAdminSignalements(filters?: {
+    search?: string;
+    statut?: string;
+    categorie?: string;
+    isSOS?: boolean;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ signalements: Signalement[]; total: number }> {
+    const conditions: any[] = [];
+    if (filters?.statut && filters.statut !== "all") {
+      conditions.push(eq(signalements.statut, filters.statut));
+    }
+    if (filters?.categorie && filters.categorie !== "all") {
+      conditions.push(eq(signalements.categorie, filters.categorie));
+    }
+    if (typeof filters?.isSOS === "boolean") {
+      conditions.push(eq(signalements.isSOS, filters.isSOS));
+    }
+    if (filters?.search?.trim()) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(signalements.titre, pattern),
+          ilike(signalements.description, pattern),
+          ilike(signalements.localisation, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const limit = Math.min(Math.max(filters?.limit || 50, 1), 200);
+    const offset = Math.max(filters?.offset || 0, 0);
+
+    const [rows, total] = await Promise.all([
+      db
+        .select(baseSignalementSelection)
+        .from(signalements)
+        .where(whereClause)
+        .orderBy(desc(signalements.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(signalements)
+        .where(whereClause)
+        .then((r) => r[0]?.count || 0),
+    ]);
+
+    return {
+      signalements: rows.map((row) => ({
+        ...row,
+        photo: null,
+        video: null,
+        medias: row.medias ? row.medias.map(() => "[MEDIA_DATA]") : null,
+      })) as unknown as Signalement[],
+      total,
+    };
+  }
+
+  async getAdminPanicAlerts(limit = 50): Promise<Array<{
+    id: string;
+    userId: string;
+    latitude: string;
+    longitude: string;
+    address: string | null;
+    sentTo: string[];
+    createdAt: Date;
+    userEmail: string | null;
+    userPhone: string | null;
+    userName: string | null;
+  }>> {
+    const rows = await db
+      .select({
+        id: panicAlerts.id,
+        userId: panicAlerts.userId,
+        latitude: panicAlerts.latitude,
+        longitude: panicAlerts.longitude,
+        address: panicAlerts.address,
+        sentTo: panicAlerts.sentTo,
+        createdAt: panicAlerts.createdAt,
+        userEmail: users.email,
+        userPhone: users.telephone,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(panicAlerts)
+      .leftJoin(users, eq(panicAlerts.userId, users.id))
+      .orderBy(desc(panicAlerts.createdAt))
+      .limit(Math.min(Math.max(limit, 1), 200));
+
+    return rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      address: row.address,
+      sentTo: row.sentTo,
+      createdAt: row.createdAt,
+      userEmail: row.userEmail ?? null,
+      userPhone: row.userPhone ?? null,
+      userName: [row.firstName, row.lastName].filter(Boolean).join(" ") || null,
+    }));
+  }
+
+  async getAdminOffers(filters?: {
+    status?: string;
+    search?: string;
+    limit?: number;
+  }): Promise<Offer[]> {
+    const conditions: any[] = [];
+    if (filters?.status && filters.status !== "ALL") {
+      conditions.push(eq(offers.status, filters.status));
+    }
+    if (filters?.search?.trim()) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(offers.title, pattern),
+          ilike(offers.description, pattern),
+          ilike(offers.zone, pattern),
+          ilike(offers.sourceName, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    return db
+      .select()
+      .from(offers)
+      .where(whereClause)
+      .orderBy(desc(offers.createdAt))
+      .limit(Math.min(Math.max(filters?.limit || 100, 1), 200));
+  }
+
+  async moderateOffer(
+    offerId: string,
+    status: "APPROVED" | "REJECTED" | "PENDING",
+  ): Promise<Offer | undefined> {
+    const [updated] = await db
+      .update(offers)
+      .set({
+        status,
+        updatedAt: new Date(),
+      })
+      .where(eq(offers.id, offerId))
+      .returning();
+    return updated;
+  }
+
+  async getAdminAuditLogs(filters?: {
+    action?: string;
+    severity?: string;
+    resourceType?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{
+    logs: Array<AuditLog & { userEmail: string | null; userName: string | null }>;
+    total: number;
+  }> {
+    const conditions: any[] = [];
+    if (filters?.action && filters.action !== "all") {
+      conditions.push(eq(auditLogs.action, filters.action));
+    }
+    if (filters?.severity && filters.severity !== "all") {
+      conditions.push(eq(auditLogs.severity, filters.severity));
+    }
+    if (filters?.resourceType && filters.resourceType !== "all") {
+      conditions.push(eq(auditLogs.resourceType, filters.resourceType));
+    }
+    if (filters?.search?.trim()) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(auditLogs.action, pattern),
+          ilike(auditLogs.resourceType, pattern),
+          ilike(auditLogs.resourceId, pattern),
+          ilike(users.email, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const limit = Math.min(Math.max(filters?.limit || 50, 1), 200);
+    const offset = Math.max(filters?.offset || 0, 0);
+
+    const [rows, total] = await Promise.all([
+      db
+        .select({
+          id: auditLogs.id,
+          userId: auditLogs.userId,
+          action: auditLogs.action,
+          resourceType: auditLogs.resourceType,
+          resourceId: auditLogs.resourceId,
+          details: auditLogs.details,
+          ipAddress: auditLogs.ipAddress,
+          userAgent: auditLogs.userAgent,
+          severity: auditLogs.severity,
+          createdAt: auditLogs.createdAt,
+          userEmail: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        })
+        .from(auditLogs)
+        .leftJoin(users, eq(auditLogs.userId, users.id))
+        .where(whereClause)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(auditLogs)
+        .leftJoin(users, eq(auditLogs.userId, users.id))
+        .where(whereClause)
+        .then((r) => r[0]?.count || 0),
+    ]);
+
+    return {
+      logs: rows.map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        details: row.details,
+        ipAddress: row.ipAddress,
+        userAgent: row.userAgent,
+        severity: row.severity,
+        createdAt: row.createdAt,
+        userEmail: row.userEmail ?? null,
+        userName: [row.firstName, row.lastName].filter(Boolean).join(" ") || null,
+      })),
+      total,
+    };
+  }
+
+  async getAdminModerationLogs(filters?: {
+    severity?: string;
+    contentType?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ logs: Array<typeof moderationLogs.$inferSelect>; total: number }> {
+    const conditions: any[] = [];
+    if (filters?.severity && filters.severity !== "all") {
+      conditions.push(eq(moderationLogs.severity, filters.severity));
+    }
+    if (filters?.contentType && filters.contentType !== "all") {
+      conditions.push(eq(moderationLogs.contentType, filters.contentType));
+    }
+    if (filters?.search?.trim()) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(moderationLogs.content, pattern),
+          ilike(moderationLogs.reason, pattern),
+          ilike(moderationLogs.userId, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const limit = Math.min(Math.max(filters?.limit || 50, 1), 200);
+    const offset = Math.max(filters?.offset || 0, 0);
+
+    const [rows, total] = await Promise.all([
+      db
+        .select()
+        .from(moderationLogs)
+        .where(whereClause)
+        .orderBy(desc(moderationLogs.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(moderationLogs)
+        .where(whereClause)
+        .then((r) => r[0]?.count || 0),
+    ]);
+
+    return {
+      logs: rows,
+      total,
+    };
   }
 }
 
