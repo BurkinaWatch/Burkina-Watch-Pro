@@ -3,8 +3,8 @@ name: Dérive de la commande Railway
 description: Railway peut conserver une commande de démarrage qui référence un script absent du dépôt
 ---
 
-Railway peut exécuter une commande de démarrage configurée au niveau du service qui diverge de `railway.json` et du dépôt. Un wrapper de démarrage versionné, appelé par les deux chemins, réduit le risque d'un conteneur qui boucle avant d'ouvrir son port.
+Railway peut conserver des commandes de démarrage ou de build configurées au niveau du service qui divergent de `railway.json` et du dépôt. Comparer les deux avant un déploiement; un build distant qui lance `db push` peut modifier la base de production à chaque publication.
 
-**Why:** Un déploiement a tenté d'appeler `scripts/pre-start.sh` alors que le fichier n'existait pas dans le commit déployé; le build de l'image réussissait mais le service restait indisponible.
+**Why:** Un déploiement a déjà échoué parce que la commande Railway persistée appelait un wrapper absent du commit. Une dérive de commande de build peut aussi lancer des mutations de schéma non autorisées.
 
-**How to apply:** Garder la commande Railway et le script `package.json` alignés sur un wrapper présent dans le dépôt; ne pas cacher de migration de production dans ce wrapper sans autorisation explicite.
+**How to apply:** Avant toute publication, comparer la configuration Railway en lecture seule à `railway.json` et aux scripts versionnés. Garder les migrations hors des commandes de build et de démarrage.
