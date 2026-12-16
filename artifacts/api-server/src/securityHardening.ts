@@ -33,6 +33,14 @@ export const signalementMutationLimiter = rateLimit({
   message: { message: "Limite de publication atteinte. Veuillez patienter avant de publier à nouveau." }
 });
 
+export const accountDeletionRequestLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Trop de demandes de suppression. Réessayez demain." },
+});
+
 export const placeExperienceMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,

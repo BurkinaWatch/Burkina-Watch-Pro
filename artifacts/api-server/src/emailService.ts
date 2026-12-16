@@ -196,6 +196,58 @@ export async function sendOtpEmail(
   };
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
+export async function sendAccountDeletionRequestEmail(user: {
+  id: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  telephone?: string | null;
+}): Promise<{ success: boolean; message: string }> {
+  const toEmail = "contact@burkinawatch.com";
+  const subject = "Demande de suppression de compte - Burkina Watch";
+  const accountName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Non renseigné";
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2>Demande de suppression de compte</h2>
+      <p>Un utilisateur connecté a demandé la suppression de son compte Burkina Watch.</p>
+      <ul>
+        <li><strong>Identifiant du compte :</strong> ${escapeHtml(user.id)}</li>
+        <li><strong>Nom :</strong> ${escapeHtml(accountName)}</li>
+        <li><strong>Adresse e-mail :</strong> ${escapeHtml(user.email || "Non renseignée")}</li>
+        <li><strong>Téléphone :</strong> ${escapeHtml(user.telephone || "Non renseigné")}</li>
+      </ul>
+      <p>Cette demande nécessite un traitement manuel. Le compte n'a pas été supprimé automatiquement.</p>
+    </div>
+  `;
+
+  if (process.env.RESEND_API_KEY) {
+    const resendResult = await sendViaResend(toEmail, subject, html);
+    if (resendResult.success) return resendResult;
+    console.warn("Account deletion request email could not be sent with Resend.");
+  }
+
+  const config = getEmailConfig();
+  if (config) {
+    const smtpResult = await sendViaSMTP(toEmail, subject, html, config.fromEmail, config.fromName);
+    if (smtpResult.success) return smtpResult;
+  }
+
+  return { success: false, message: "Service email non disponible." };
+}
+
 export async function sendLocationEmail(
   toEmail: string,
   userName: string,

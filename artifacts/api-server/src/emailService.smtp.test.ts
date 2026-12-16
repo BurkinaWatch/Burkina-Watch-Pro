@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   sendEmergencyTrackingSignalLostEmail,
   sendEmergencyTrackingStartEmail,
+  sendAccountDeletionRequestEmail,
   sendLocationEmail,
   sendOtpEmail,
 } from "./emailService";
@@ -234,6 +235,15 @@ test("all SMTP email flows work with Nodemailer and keep the GPX content attachm
     const otp = await sendOtpEmail("otp-recipient@example.test", "123456");
     assert.deepEqual(otp, { success: true, message: "Email envoyé" });
 
+    const deletionRequest = await sendAccountDeletionRequestEmail({
+      id: "user-test-123",
+      email: "person@example.test",
+      firstName: "Aïcha <script>",
+      lastName: "Test",
+      telephone: "+22670000000",
+    });
+    assert.deepEqual(deletionRequest, { success: true, message: "Email envoyé" });
+
     const trackingStart = await sendEmergencyTrackingStartEmail(
       "start-recipient@example.test",
       "Contact Test",
@@ -270,26 +280,33 @@ test("all SMTP email flows work with Nodemailer and keep the GPX content attachm
     );
     assert.match(signalLost.messageId, /.+/);
 
-    assert.equal(smtp.messages.length, 4);
+    assert.equal(smtp.messages.length, 5);
     assert.match(messageHeaders(smtp.messages[0].raw), /^Subject:/m);
     assert.match(decodeMessageBody(smtp.messages[0].raw), /Votre code de connexion est/);
     assert.match(decodeMessageBody(smtp.messages[0].raw), /123456/);
-    assert.match(decodeMessageBody(smtp.messages[1].raw), /a activé le suivi de localisation en direct/);
-    assert.match(decodeMessageBody(smtp.messages[1].raw), /12\.345678/);
-    assert.match(decodeMessageBody(smtp.messages[3].raw), /Signal de suivi perdu/);
+    assert.equal(smtp.messages[1].to, "<contact@burkinawatch.com>");
+    assert.match(messageHeaders(smtp.messages[1].raw), /Demande de suppression de compte/);
+    assert.match(decodeMessageBody(smtp.messages[1].raw), /user-test-123/);
+    assert.match(decodeMessageBody(smtp.messages[1].raw), /person@example\.test/);
+    assert.match(decodeMessageBody(smtp.messages[1].raw), /Cette demande nécessite un traitement manuel/);
+    assert.match(decodeMessageBody(smtp.messages[1].raw), /Aïcha &lt;script&gt; Test/);
+    assert.doesNotMatch(decodeMessageBody(smtp.messages[1].raw), /<script>/);
+    assert.match(decodeMessageBody(smtp.messages[2].raw), /a activé le suivi de localisation en direct/);
+    assert.match(decodeMessageBody(smtp.messages[2].raw), /12\.345678/);
+    assert.match(decodeMessageBody(smtp.messages[4].raw), /Signal de suivi perdu/);
     assert.match(
-      decodeMessageBody(smtp.messages[3].raw),
+      decodeMessageBody(smtp.messages[4].raw),
       /Aucune nouvelle position de Utilisateur Test depuis plus de 5 minutes/,
     );
-    assert.match(decodeMessageBody(smtp.messages[3].raw), /12\.345678/);
+    assert.match(decodeMessageBody(smtp.messages[4].raw), /12\.345678/);
 
     const expectedFilename = "burkina-watch-tracking-test-session.gpx";
     assert.match(
-      smtp.messages[2].raw,
+      smtp.messages[3].raw,
       new RegExp(`filename="?${escapeRegExp(expectedFilename)}"?`),
     );
-    assert.equal(extractAttachment(smtp.messages[2].raw, expectedFilename), gpx);
-    assert.doesNotMatch(smtp.messages[2].raw, /filename="raw"|filename="path"/i);
+    assert.equal(extractAttachment(smtp.messages[3].raw, expectedFilename), gpx);
+    assert.doesNotMatch(smtp.messages[3].raw, /filename="raw"|filename="path"/i);
   } finally {
     restoreEnvironment();
     await smtp.close();

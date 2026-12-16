@@ -62,6 +62,8 @@ export default function Profil() {
   const [lockscreenStyle, setLockscreenStyle] = useState<"light" | "dark">("light");
   const [isGeneratingLockscreen, setIsGeneratingLockscreen] = useState(false);
   const [isRevokingMobileSessions, setIsRevokingMobileSessions] = useState(false);
+  const [isDeletionRequestDialogOpen, setIsDeletionRequestDialogOpen] = useState(false);
+  const [accountDeletionRequestSent, setAccountDeletionRequestSent] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const generateLockscreenImage = async () => {
@@ -372,6 +374,28 @@ export default function Profil() {
       toast({
         title: "Erreur",
         description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const accountDeletionRequestMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/auth/account-deletion-request");
+      return response.json() as Promise<{ success: boolean }>;
+    },
+    onSuccess: () => {
+      setIsDeletionRequestDialogOpen(false);
+      setAccountDeletionRequestSent(true);
+      toast({
+        title: "Demande transmise",
+        description: "Votre demande a été envoyée à contact@burkinawatch.com. Votre compte n'a pas été supprimé automatiquement.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Envoi impossible",
+        description: "La demande n'a pas pu être envoyée. Réessayez plus tard ou écrivez à contact@burkinawatch.com.",
         variant: "destructive",
       });
     },
@@ -1550,6 +1574,63 @@ export default function Profil() {
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
                       Révoquer les sessions
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3 rounded-lg border border-destructive/30 p-4">
+              <div>
+                <Label className="text-sm font-medium">Suppression du compte</Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {accountDeletionRequestSent
+                    ? "Votre demande a été transmise à l’équipe Burkina Watch."
+                    : "Demandez à l’équipe Burkina Watch de supprimer votre compte."}
+                </p>
+              </div>
+              <AlertDialog
+                open={isDeletionRequestDialogOpen}
+                onOpenChange={setIsDeletionRequestDialogOpen}
+              >
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full text-destructive"
+                    disabled={accountDeletionRequestSent}
+                    data-testid="button-request-account-deletion"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    {accountDeletionRequestSent
+                      ? "Demande envoyée"
+                      : "Demander la suppression du compte"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Envoyer une demande de suppression ?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Votre demande sera envoyée à contact@burkinawatch.com avec l’identifiant de votre compte et les coordonnées enregistrées pour permettre à l’équipe de l’identifier. Cette action ne supprime pas immédiatement votre compte.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={accountDeletionRequestMutation.isPending}>
+                      Annuler
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={accountDeletionRequestMutation.isPending}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        accountDeletionRequestMutation.mutate();
+                      }}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {accountDeletionRequestMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : null}
+                      Envoyer la demande
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

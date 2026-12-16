@@ -60,7 +60,11 @@ import {
 import { getCpuPreparationArtifactKeys } from "../streetviewArtifacts";
 import { OverpassService } from "../overpassService";
 import { reverseGeocode } from "../geocoding";
-import { sendLocationEmail, sendEmergencyTrackingStartEmail } from "../emailService";
+import {
+  sendAccountDeletionRequestEmail,
+  sendLocationEmail,
+  sendEmergencyTrackingStartEmail,
+} from "../emailService";
 import {
   startTrackingSignalMonitor,
   toTrackingSessionView,
@@ -68,6 +72,7 @@ import {
 import { verifySignalement } from "../aiVerification";
 import { moderateContent, logModerationAction } from "../contentModeration";
 import {
+  accountDeletionRequestLimiter,
   signalementMutationLimiter,
   placeExperienceMutationLimiter,
   placeExperienceReadLimiter,
@@ -1138,6 +1143,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     });
   });
+
+  app.post(
+    "/api/auth/account-deletion-request",
+    isAuthenticated,
+    accountDeletionRequestLimiter,
+    async (req: any, res: Response) => {
+      try {
+        const userId = getAuthenticatedUserId(req);
+        if (!userId) {
+          return res.status(401).json({ error: "Connexion requise." });
+        }
+
+        const user = await storage.getUser(userId);
+        if (!user) {
+          return res.status(404).json({ error: "Compte utilisateur introuvable." });
+        }
+
+        const emailResult = await sendAccountDeletionRequestEmail({
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          telephone: user.telephone,
+        });
+        if (!emailResult.success) {
+          return res.status(503).json({ error: "Impossible d'envoyer la demande pour le moment." });
+        }
+
+        return res.json({ success: true });
+      } catch (error) {
+        console.error("Account deletion request email failed.");
+        return res.status(500).json({ error: "Une erreur est survenue lors de l'envoi de la demande." });
+      }
+    },
+  );
 
   app.get("/api/auth/user", (req: any, res) => {
     if (req.isAuthenticated()) {
