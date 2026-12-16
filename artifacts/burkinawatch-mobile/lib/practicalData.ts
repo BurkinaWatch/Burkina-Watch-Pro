@@ -107,6 +107,13 @@ export function normalizePracticalOffers(value: unknown): PracticalFeedOffer[] {
     .map((item) => item as PracticalFeedOffer);
 }
 
+export async function fetchPracticalOffers(
+  requestJson: (path: string) => Promise<unknown>,
+  path: string,
+): Promise<PracticalFeedOffer[]> {
+  return normalizePracticalOffers(await requestJson(path));
+}
+
 export function normalizePracticalSignals(value: unknown): PracticalFeedSignal[] {
   return recordsFromContract(value, ['signals', 'signalements'])
     .filter((item) => item.id !== undefined)

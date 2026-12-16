@@ -11,9 +11,9 @@ import { practicalCategories, practicalQuickLinks, type PracticalItem } from '@/
 import { buildPracticalRoute, parsePracticalSearch, practicalFilterLabel } from '@/lib/practicalSearch';
 import { readPracticalSearches, savePracticalSearch } from '@/lib/storage';
 import {
+  fetchPracticalOffers,
   filterPracticalOffers,
   filterPracticalSignals,
-  normalizePracticalOffers,
   normalizePracticalSignals,
   normalizePublicPracticalSources,
   practicalFeedPaths,
@@ -118,7 +118,7 @@ export default function BurkinaPratiqueScreen() {
   const feedPaths = useMemo(() => practicalFeedPaths(intent.searchText), [intent.searchText]);
   const offersQuery = useQuery({
     queryKey: ['mobile-pratique-offers', feedPaths.offers],
-    queryFn: () => requestJson<unknown>(feedPaths.offers),
+    queryFn: () => fetchPracticalOffers((path) => requestJson<unknown>(path), feedPaths.offers),
     staleTime: 60_000,
     refetchOnMount: 'always',
     refetchOnReconnect: true,
@@ -141,7 +141,7 @@ export default function BurkinaPratiqueScreen() {
     retry: false,
   });
   const offers = useMemo(
-    () => filterPracticalOffers(normalizePracticalOffers(offersQuery.data), intent.searchText),
+    () => filterPracticalOffers(offersQuery.data ?? [], intent.searchText),
     [intent.searchText, offersQuery.data],
   );
   const signals = useMemo(

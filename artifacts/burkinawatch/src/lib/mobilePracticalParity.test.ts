@@ -25,9 +25,11 @@ test("mobile practical feed paths match the Web query contracts", () => {
 
   const web = readWorkspaceFile("../components/PratiqueExplorer.tsx");
   const server = readWorkspaceFile("../../../api-server/src/routes/routes.ts");
+  const offerRoutes = readWorkspaceFile("../../../api-server/src/routes/practicalOfferRoutes.ts");
   for (const route of ["/pratique/offers", "/pratique/signals", "/pratique/public-sources"]) {
     assert.ok(web.includes(`/api${route}`), `Web should request /api${route}`);
-    assert.ok(server.includes(`app.get("/api${route}"`), `API should serve /api${route}`);
+    const routeSource = route === "/pratique/offers" ? offerRoutes : server;
+    assert.ok(routeSource.includes(`app.get("/api${route}"`), `API should serve /api${route}`);
     assert.ok(paths[route.includes("offers") ? "offers" : route.includes("signals") ? "signals" : "publicSources"].startsWith(route));
   }
 });
