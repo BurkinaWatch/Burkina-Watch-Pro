@@ -31,7 +31,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
     void (async () => {
-      const token = await getAccessToken();
+      let token: string | null;
+      try {
+        token = await getAccessToken();
+      } catch (error) {
+        console.warn('Unable to read the saved mobile session.', error);
+        if (mounted) setIsLoading(false);
+        return;
+      }
       if (!token) {
         if (mounted) setIsLoading(false);
         return;
