@@ -20,6 +20,10 @@ export function InterfaceModeProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let active = true;
     void AsyncStorage.getItem(INTERFACE_MODE_KEY)
+      .catch((error) => {
+        console.warn('Unable to read the saved interface mode.', error);
+        return null;
+      })
       .then((savedMode) => {
         if (!active) return;
         setMode(savedMode === 'simple' || savedMode === 'web' ? savedMode : null);
