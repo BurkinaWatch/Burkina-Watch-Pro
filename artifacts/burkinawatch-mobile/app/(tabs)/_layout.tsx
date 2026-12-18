@@ -56,7 +56,7 @@ function ClassicTabLayout() {
           borderTopWidth: isWeb ? 1 : 0,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          ...(isWeb ? { height: 84, paddingTop: 8 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (

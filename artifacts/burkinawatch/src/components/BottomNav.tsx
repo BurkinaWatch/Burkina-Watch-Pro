@@ -20,16 +20,13 @@ export default function BottomNav() {
     <nav 
       className={`fixed bottom-0 left-0 right-0 z-40 ${!isAuthenticated ? 'md:hidden' : ''}`}
       style={{
-        background: "linear-gradient(to top, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.85))",
-        backdropFilter: "blur(20px)",
-        borderTop: "1px solid rgba(255, 255, 255, 0.1)"
+        background: "hsl(var(--background) / 0.96)",
+        backdropFilter: "blur(18px)",
+        borderTop: "1px solid hsl(var(--border) / 0.85)"
       }}
       data-testid="bottom-nav"
     >
-      {/* Decorative gradient line */}
-      <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-500 via-yellow-400 to-green-500 opacity-50" />
-      
-      <div className="flex items-center justify-around h-24 px-2 gap-1 max-w-screen-xl mx-auto relative">
+      <div className="mx-auto relative flex h-[4.5rem] max-w-screen-xl items-center justify-around gap-1 px-2 pb-[env(safe-area-inset-bottom)] sm:px-4">
         {navItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = location === item.path;
@@ -47,74 +44,48 @@ export default function BottomNav() {
                 variant="ghost"
                 size="sm"
                 className={`
-                  relative flex flex-col items-center justify-center gap-2 h-auto py-2.5 px-3.5 rounded-3xl
-                  transition-all duration-300 ease-out group overflow-hidden
+                  group relative flex h-auto min-w-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl px-3 py-2
+                  transition-all duration-200 ease-out
                   ${item.highlight 
-                    ? "scale-110" 
+                    ? "text-destructive"
                     : isActive
-                      ? "scale-105"
-                      : "hover:scale-105 active:scale-95"
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground active:scale-[0.96]"
                   }
                 `}
                 data-testid={item.testId}
+                aria-current={isActive ? "page" : undefined}
               >
-                {/* Background glow effect */}
-                <span className={`
-                  absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-300
-                  ${item.highlight ? "opacity-100" : "group-hover:opacity-80"}
-                  bg-gradient-to-br ${item.color}
-                `} 
-                style={{ 
-                  filter: "blur(8px)",
-                  opacity: item.highlight ? 0.3 : isActive ? 0.15 : 0
-                }}
-                />
-                
-                {/* Icon container */}
                 <div className={`
-                  relative flex items-center justify-center transition-all duration-300
+                  relative flex items-center justify-center transition-colors duration-200
                   ${item.highlight 
-                    ? `bg-gradient-to-br ${item.color} rounded-full p-3 shadow-2xl`
+                    ? "rounded-full border border-destructive/20 bg-destructive/10 p-2.5"
                     : isActive
-                      ? `bg-gradient-to-br ${item.color} bg-opacity-20 rounded-full p-2.5`
+                      ? "rounded-full bg-primary/10 p-2"
                       : "p-2"
                   }
-                  ${!item.highlight && !isActive ? "group-hover:bg-white/10 rounded-full" : ""}
+                  ${!item.highlight && !isActive ? "rounded-full group-hover:bg-muted" : ""}
                 `}>
                   <Icon 
                     className={`
-                      transition-all duration-300 relative z-10
+                      relative z-10 transition-colors duration-200
                       ${item.highlight 
-                        ? "w-7 h-7 text-white drop-shadow-lg" 
+                        ? "h-5 w-5 text-destructive"
                         : isActive
-                          ? `w-6 h-6 text-transparent bg-clip-text bg-gradient-to-br ${item.color}`
-                          : "w-5 h-5 text-gray-400 group-hover:text-white"
+                          ? "h-5 w-5 text-primary"
+                          : "h-5 w-5 text-muted-foreground group-hover:text-foreground"
                       }
                     `} 
-                    strokeWidth={item.highlight || isActive ? 2.5 : 2}
-                    fill={isActive && !item.highlight ? "currentColor" : "none"}
+                    strokeWidth={item.highlight || isActive ? 2.25 : 1.9}
                   />
-                  
-                  {/* Enhanced pulse effect for highlight button */}
-                  {item.highlight && (
-                    <>
-                      <span className="absolute inset-0 rounded-full bg-gradient-to-br opacity-0 animate-pulse" 
-                        style={{ 
-                          background: `linear-gradient(to bottom right, rgb(239, 68, 68), rgb(251, 146, 60), rgb(250, 204, 21))`,
-                          animationDuration: "2s"
-                        }}
-                      />
-                      <span className="absolute inset-1 rounded-full border-2 border-white/50 animate-pulse opacity-50" />
-                    </>
-                  )}
                 </div>
                 
                 {/* Label */}
                 <span className={`
-                  text-xs font-semibold transition-all duration-300 relative z-10 tracking-wide
+                  relative z-10 text-[10px] font-semibold tracking-wide transition-colors duration-200 sm:text-xs
                   ${isActive || item.highlight 
-                    ? `bg-gradient-to-br ${item.color} text-transparent bg-clip-text` 
-                    : "text-gray-400 group-hover:text-white"
+                    ? item.highlight ? "text-destructive" : "text-primary"
+                    : "text-muted-foreground group-hover:text-foreground"
                   }
                 `}>
                   {item.label}
@@ -123,8 +94,7 @@ export default function BottomNav() {
                 {/* Active indicator bar */}
                 {isActive && !item.highlight && (
                   <span className={`
-                    absolute bottom-0 left-1/2 -translate-x-1/2 h-1 rounded-full transition-all duration-300
-                    bg-gradient-to-r ${item.color} shadow-lg
+                    absolute bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-primary transition-all duration-200
                     ${isActive ? "w-6" : "w-0"}
                   `} />
                 )}

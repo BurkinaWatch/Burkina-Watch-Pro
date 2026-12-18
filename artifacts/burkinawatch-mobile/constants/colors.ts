@@ -18,6 +18,11 @@ const colors = {
     destructiveForeground: '#fffaf8',
     border: '#d7e1d9',
     input: '#c8d5ca',
+    surfaceRaised: '#f4faf5',
+    surfaceSunken: '#e1ebe3',
+    focusRing: '#28bd56',
+    disabled: '#aebbb0',
+    overlay: 'rgba(21, 32, 25, 0.48)',
   },
   dark: {
     text: '#e7f1e9',
@@ -38,6 +43,11 @@ const colors = {
     destructiveForeground: '#280b0a',
     border: '#314938',
     input: '#3b5441',
+    surfaceRaised: '#1b2b20',
+    surfaceSunken: '#294031',
+    focusRing: '#63d882',
+    disabled: '#627469',
+    overlay: 'rgba(0, 0, 0, 0.62)',
   },
   radius: 8,
 };

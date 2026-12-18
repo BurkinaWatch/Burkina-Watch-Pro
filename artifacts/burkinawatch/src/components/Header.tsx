@@ -75,39 +75,41 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
   return (
     <>
       <HamburgerMenu open={menuOpen} onOpenChange={setMenuOpen} />
-      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="flex h-16 items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 shadow-sm shadow-foreground/[0.03] backdrop-blur supports-[backdrop-filter]:bg-background/85">
+        <div className="mx-auto flex min-h-16 items-center justify-between gap-3 px-3 sm:px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               size="sm"
               onClick={() => setMenuOpen(true)}
-              className="relative group bg-gradient-to-br from-red-500 via-yellow-500 to-green-500 hover:from-red-600 hover:via-yellow-600 hover:to-green-600 text-white transition-all duration-300 shadow-lg border-2 border-yellow-400/50"
+              className="group relative shrink-0 border border-secondary/70 bg-primary text-primary-foreground shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.97]"
               data-testid="button-hamburger-menu"
+              aria-label="Ouvrir le menu"
               title="Ouvrir le menu"
             >
               <Menu className="h-5 w-5 drop-shadow-md" />
-              <span className="text-xs font-semibold">Menu</span>
+              <span className="hidden text-xs font-semibold sm:inline">Menu</span>
             </Button>
             <Link href="/">
               <button
-                className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                aria-label={t("header.title")}
+                className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <BurkinaWatchLogo size={40} />
                 <div className="flex flex-col min-w-0">
-                  <h1 className="text-sm sm:text-base md:text-xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">{t("header.title")}</h1>
-                  <p className="text-xs sm:text-sm font-semibold leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
-                    <span className="text-red-500 dark:text-red-400">{t("header.slogan.see")}</span>
+                  <h1 className="max-w-[7.5rem] truncate whitespace-nowrap font-display text-sm font-extrabold tracking-tight text-destructive sm:max-w-none sm:text-base md:text-xl">{t("header.title")}</h1>
+                  <p className="hidden truncate text-[10px] font-semibold leading-tight sm:block sm:text-xs md:text-sm">
+                    <span className="text-destructive">{t("header.slogan.see")}</span>
                     <span className="hidden sm:inline"> </span>
-                    <span className="text-yellow-500 dark:text-yellow-300">{t("header.slogan.act")}</span>
+                    <span className="text-secondary">{t("header.slogan.act")}</span>
                     <span className="hidden sm:inline"> </span>
-                    <span className="text-green-500 dark:text-green-400">{t("header.slogan.protect")}</span>
+                    <span className="text-primary">{t("header.slogan.protect")}</span>
                   </p>
                 </div>
               </button>
             </Link>
           </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <OfflineIndicator />
           {isAuthenticated ? (
             <>
@@ -130,7 +132,7 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
                   variant="ghost"
                   size="icon"
                   data-testid="button-notifications"
-                  className="relative"
+                  className="relative rounded-full"
                   onClick={handleNotificationClick}
                 >
                   <Bell className="w-5 h-5" />
@@ -152,10 +154,11 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
               variant="ghost"
               onClick={handleLogin}
               data-testid="button-login"
+              aria-label="Se connecter"
               title="Se connecter"
             >
               <LogIn className="w-4 h-4" />
-              <span className="text-xs">Connexion</span>
+              <span className="hidden text-xs sm:inline">Connexion</span>
             </Button>
           )}
           <LanguageSelector />

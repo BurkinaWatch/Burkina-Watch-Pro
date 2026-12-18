@@ -23,6 +23,7 @@ export function BrandHeader({
         {showBack ? (
           <Pressable
             accessibilityLabel="Retour"
+            accessibilityRole="button"
             hitSlop={12}
             onPress={() => router.back()}
             style={styles.iconButton}
@@ -33,16 +34,16 @@ export function BrandHeader({
         ) : null}
         <Image source={logo} resizeMode="contain" style={styles.logo} />
         <View style={styles.heading}>
-          <Text style={[styles.brandName, { color: colors.foreground }]}>
+          <Text style={[styles.brandName, { color: colors.foreground }]} numberOfLines={1}>
             BurkinaWatch
           </Text>
           {title ? (
-            <Text style={[styles.title, { color: colors.foreground }]}>
+            <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
               {title}
             </Text>
           ) : null}
           {subtitle ? (
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]} numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}
@@ -77,7 +78,12 @@ export function SectionTitle({
         </Text>
       </View>
       {action && onAction ? (
-        <Pressable onPress={onAction} testID="button-section-action">
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          style={({ pressed }) => [styles.actionHit, pressed && styles.pressed]}
+          testID="button-section-action"
+        >
           <Text style={[styles.action, { color: colors.primary }]}>{action}</Text>
         </Pressable>
       ) : null}
@@ -88,24 +94,27 @@ export function SectionTitle({
 const styles = StyleSheet.create({
   header: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingBottom: 14,
+    paddingBottom: 16,
     paddingHorizontal: 20,
+    paddingTop: 8,
   },
-  brandRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  logo: { height: 42, width: 64 },
+  brandRow: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 44 },
+  logo: { height: 40, width: 58 },
   heading: { flex: 1 },
-  brandName: { fontFamily: 'Inter_700Bold', fontSize: 19, letterSpacing: -0.4 },
-  title: { fontFamily: 'Inter_600SemiBold', fontSize: 17, marginTop: 2 },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 2 },
-  iconButton: { alignItems: 'center', height: 40, justifyContent: 'center', width: 32 },
+  brandName: { fontFamily: 'Inter_700Bold', fontSize: 18, letterSpacing: -0.35 },
+  title: { fontFamily: 'Inter_600SemiBold', fontSize: 16, marginTop: 2 },
+  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 3 },
+  iconButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 40 },
   sectionHeading: {
     alignItems: 'flex-end',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   sectionCopy: { flex: 1 },
-  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  sectionTitle: { fontFamily: 'Inter_700Bold', fontSize: 21, letterSpacing: -0.5, marginTop: 3 },
+  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.25, textTransform: 'uppercase' },
+  sectionTitle: { fontFamily: 'Inter_700Bold', fontSize: 21, letterSpacing: -0.55, lineHeight: 27, marginTop: 4 },
   action: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  actionHit: { alignItems: 'center', justifyContent: 'center', minHeight: 40, paddingHorizontal: 8 },
+  pressed: { opacity: 0.68, transform: [{ scale: 0.98 }] },
 });

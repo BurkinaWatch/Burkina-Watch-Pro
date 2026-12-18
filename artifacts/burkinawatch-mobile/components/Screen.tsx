@@ -70,7 +70,16 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
       <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
         Vérifiez votre connexion puis réessayez. Aucun contenu local inventé n’est affiché.
       </Text>
-      <Pressable onPress={onRetry} style={[styles.retry, { backgroundColor: colors.primary }]} testID="button-retry">
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={({ pressed }) => [
+          styles.retry,
+          { backgroundColor: pressed ? colors.tint : colors.primary },
+          pressed && styles.pressed,
+        ]}
+        testID="button-retry"
+      >
         <Text style={[styles.retryText, { color: colors.primaryForeground }]}>Réessayer</Text>
       </Pressable>
     </View>
@@ -79,10 +88,11 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { gap: 22, paddingHorizontal: 20, paddingTop: 20 },
-  state: { alignItems: 'center', borderRadius: 16, borderWidth: 1, gap: 8, justifyContent: 'center', minHeight: 150, padding: 22, width: '100%' },
+  content: { gap: 24, paddingHorizontal: 20, paddingTop: 22 },
+  state: { alignItems: 'center', borderRadius: 16, borderWidth: 1, gap: 9, justifyContent: 'center', minHeight: 164, padding: 24, width: '100%' },
   stateTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 15, textAlign: 'center' },
   stateText: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  retry: { borderRadius: 10, marginTop: 4, paddingHorizontal: 18, paddingVertical: 11 },
+  retry: { borderRadius: 10, marginTop: 5, minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 11 },
   retryText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  pressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
 });
