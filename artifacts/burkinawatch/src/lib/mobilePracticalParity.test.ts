@@ -12,7 +12,7 @@ import {
   practicalFeedPaths,
   practicalPlacesPath,
 } from "../../../burkinawatch-mobile/lib/practicalData";
-import { parsePracticalSearch } from "../../../burkinawatch-mobile/lib/practicalSearch";
+import { buildPracticalRoute, parsePracticalSearch } from "../../../burkinawatch-mobile/lib/practicalSearch";
 
 const readWorkspaceFile = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -32,6 +32,15 @@ test("mobile practical feed paths match the Web query contracts", () => {
     assert.ok(routeSource.includes(`app.get("/api${route}"`), `API should serve /api${route}`);
     assert.ok(paths[route.includes("offers") ? "offers" : route.includes("signals") ? "signals" : "publicSources"].startsWith(route));
   }
+});
+
+test("mobile search recognizes a nearby station request and keeps it location-aware", () => {
+  const intent = parsePracticalSearch("station-service la plus proche");
+
+  assert.equal(intent.key, "stations");
+  assert.equal(intent.searchText, "");
+  assert.ok(intent.filters.includes("proximity"));
+  assert.match(buildPracticalRoute(intent), /nearby=1/);
 });
 
 test("shared practical categories use the same canonical places route as the Web explorer", () => {

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   CATALOG_FALLBACK_PLACE_TYPES,
   getCatalogFallbackEntries,
+  mergeOsmAndCatalogPlaces,
   selectPlacesWithCatalogFallback,
 } from "./placeCatalogFallback";
 
@@ -29,5 +30,20 @@ test("des données OSM disponibles restent prioritaires sans supprimer le repli"
   assert.deepEqual(
     selectPlacesWithCatalogFallback(osmPlaces, catalogPlaces),
     osmPlaces,
+  );
+});
+
+test("le catalogue de stations est complété par OSM sans doublons", () => {
+  const osmPlaces = [
+    { id: "osm-1", name: "Station A", latitude: "12.3714", longitude: "-1.5197" },
+  ];
+  const catalogPlaces = [
+    { id: "local-1", name: "Station A", latitude: "12.37141", longitude: "-1.51971" },
+    { id: "local-2", name: "Station B", latitude: "12.4", longitude: "-1.5" },
+  ];
+
+  assert.deepEqual(
+    mergeOsmAndCatalogPlaces(osmPlaces, catalogPlaces).map((place) => place.id),
+    ["osm-1", "local-2"],
   );
 });

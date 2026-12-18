@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import * as Location from 'expo-location';
 import { Image, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useColors } from '@/hooks/useColors';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/Screen';
 import { requestJson } from '@/lib/api';
@@ -201,6 +202,22 @@ function getAddress(place: MobilePlace) {
     [place.quartier, place.ville].filter((value): value is string => typeof value === 'string' && Boolean(value)).join(', ');
 }
 
+function distanceInKm(
+  place: MobilePlace,
+  location: { latitude: number; longitude: number },
+) {
+  const latitude = Number(place.latitude);
+  const longitude = Number(place.longitude);
+  if (![latitude, longitude, location.latitude, location.longitude].every(Number.isFinite)) return undefined;
+
+  const radians = Math.PI / 180;
+  const latitudeDelta = (location.latitude - latitude) * radians;
+  const longitudeDelta = (location.longitude - longitude) * radians;
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(latitude * radians) * Math.cos(location.latitude * radians) * Math.sin(longitudeDelta / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 function getExtraDetails(place: MobilePlace) {
   const details: string[] = [];
   if (place.type) details.push(place.type);
@@ -294,6 +311,33 @@ export default function MobilePlaceResultsScreen() {
   const params = useLocalSearchParams<{ endpoint?: string; title?: string; filter?: string }>();
   const endpoint = params.endpoint || '/places?placeType=shop&limit=500';
   const title = params.title || 'Résultats';
+  const nearestRequested = params.filter === 'À proximité';
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const requestLocation = useCallback(async () => {
+    setIsLocating(true);
+    setLocationError(null);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setLocationError('Autorisez la position pour classer les lieux par distance.');
+        return;
+      }
+      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setUserLocation({
+        latitude: current.coords.latitude,
+        longitude: current.coords.longitude,
+      });
+    } catch {
+      setLocationError('Position indisponible. Les lieux sont affichés sans classement par distance.');
+    } finally {
+      setIsLocating(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (nearestRequested && !userLocation) void requestLocation();
+  }, [nearestRequested, requestLocation, userLocation]);
   const query = useQuery({
     queryKey: ['mobile-practical-places', endpoint],
     queryFn: () => fetchPracticalPlacesWithFallback(
@@ -320,6 +364,16 @@ export default function MobilePlaceResultsScreen() {
     () => normalizePlaces(query.data?.data || [], endpoint),
     [endpoint, query.data?.data],
   );
+  const rankedPlaces = useMemo(() => {
+    const entries = places.map((place) => ({
+      place,
+      distance: nearestRequested && userLocation ? distanceInKm(place, userLocation) : undefined,
+    }));
+    if (!nearestRequested || !userLocation) return entries;
+    return entries.sort((a, b) => (
+      (a.distance ?? Number.POSITIVE_INFINITY) - (b.distance ?? Number.POSITIVE_INFINITY)
+    ));
+  }, [nearestRequested, places, userLocation]);
   const supportsPlaceVerification = endpoint.startsWith('/places');
 
   return (
@@ -334,8 +388,19 @@ export default function MobilePlaceResultsScreen() {
         <View style={[styles.filterNotice, { backgroundColor: colors.muted, borderColor: colors.border }]}>
           <Feather name="info" size={15} color={colors.primary} />
           <Text style={[styles.filterText, { color: colors.foreground }]}>
-            {params.filter} — la disponibilité inconnue reste à confirmer.
+            {nearestRequested
+              ? userLocation
+                ? 'Les lieux sont classés du plus proche au plus éloigné.'
+                : isLocating
+                  ? 'Recherche de votre position…'
+                  : locationError || 'Autorisez la position pour classer les lieux par distance.'
+              : `${params.filter} — la disponibilité inconnue reste à confirmer.`}
           </Text>
+          {nearestRequested && !userLocation && !isLocating ? (
+            <Pressable onPress={() => void requestLocation()} accessibilityRole="button">
+              <Text style={[styles.filterText, { color: colors.primary, fontFamily: 'Inter_600SemiBold' }]}>Réessayer</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       {query.data?.isCachedFallback ? (
@@ -352,7 +417,7 @@ export default function MobilePlaceResultsScreen() {
         <EmptyState title="Aucun lieu disponible" description="Aucune fiche existante ne correspond pour le moment." icon="map-pin" />
       ) : null}
       <View style={styles.list}>
-        {places.map((place, index) => {
+        {rankedPlaces.map(({ place, distance }, index) => {
           const id = String(place.id || place.placeId || index);
           const name = getPlaceName(place);
           const phone = getPhone(place);
@@ -378,6 +443,13 @@ export default function MobilePlaceResultsScreen() {
                    <Text key={`${id}-detail-${detailIndex}`} style={[styles.detail, { color: colors.mutedForeground }]}>{detail}</Text>
                  ))}
                  {place.horaires || place.opening_hours ? <Text style={[styles.detail, { color: colors.mutedForeground }]}>{place.horaires || place.opening_hours}</Text> : null}
+                 {distance !== undefined ? (
+                   <Text style={[styles.detail, { color: colors.primary }]}>
+                     {distance < 1
+                       ? `${Math.round(distance * 1000)} m de vous`
+                       : `${distance.toFixed(1)} km de vous`}
+                   </Text>
+                 ) : null}
                  {place.email ? <Text style={[styles.detail, { color: colors.mutedForeground }]}>{place.email}</Text> : null}
                  {place.website ? <Text style={[styles.detail, { color: colors.mutedForeground }]}>{place.website}</Text> : null}
                 {updatedLabel ? <Text style={[styles.detail, { color: colors.mutedForeground }]}>{updatedLabel}</Text> : null}

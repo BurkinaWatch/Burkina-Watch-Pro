@@ -146,6 +146,9 @@ export const normalizePracticalSearch = (value: string) =>
     .toLocaleLowerCase('fr-FR')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
+    .replace(/[-–—_/]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 
 function parseBudget(query: string) {
@@ -166,7 +169,8 @@ function removeSearchNoise(query: string, rule?: IntentRule) {
     searchText = searchText.replace(normalizePracticalSearch(term), ' ');
   }
   return searchText
-    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|max|budget|tel|type|pourrais)\b/g, ' ')
+    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|plus|service|max|budget|tel|type|pourrais)\b/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\b\d[\d\s.]*\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -176,7 +180,7 @@ export function parsePracticalSearch(value: string): PracticalSearchIntent {
   const originalQuery = value.trim();
   const query = normalizePracticalSearch(originalQuery);
   const budget = parseBudget(query);
-  const date = parseDate(query);
+  const date = parseDate(originalQuery);
   const filters: PracticalFilterKey[] = [];
 
   if (/\b(ouvert|ouverte|ouverts|ouvertes|maintenant|ce soir)\b/.test(query)) filters.push('open_now');

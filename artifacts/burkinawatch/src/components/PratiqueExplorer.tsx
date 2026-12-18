@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { List, Loader2, Map as MapIcon, RefreshCw, Search } from "lucide-react";
 import type { Offer, Place, Signalement } from "@shared/schema";
@@ -82,6 +82,7 @@ export function PratiqueExplorer({ initialType = "pharmacy", searchTerm = "", in
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [location, setLocation] = useState<PracticalLocation>();
   const [locationError, setLocationError] = useState<string | null>(null);
+  const autoLocationQuery = useRef("");
 
   useEffect(() => {
     setLocalSearch(searchTerm);
@@ -192,7 +193,7 @@ export function PratiqueExplorer({ initialType = "pharmacy", searchTerm = "", in
       .slice(0, 4);
   }, [effectiveIntent.searchText, signals]);
 
-  const requestLocation = () => {
+  const requestLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setLocationError("La position n’est pas disponible sur cet appareil.");
       return;
@@ -209,7 +210,22 @@ export function PratiqueExplorer({ initialType = "pharmacy", searchTerm = "", in
       () => setLocationError("Position non disponible. Les résultats proches restent inconnus."),
       { enableHighAccuracy: false, maximumAge: 5 * 60 * 1000, timeout: 10_000 },
     );
-  };
+  }, []);
+
+  const needsNearbyResults = hasDirectSearch && effectiveIntent.filters.includes("proximity");
+
+  useEffect(() => {
+    if (!needsNearbyResults) {
+      autoLocationQuery.current = "";
+      return;
+    }
+    if (location) return;
+
+    const query = effectiveIntent.originalQuery.trim();
+    if (!query || autoLocationQuery.current === query) return;
+    autoLocationQuery.current = query;
+    requestLocation();
+  }, [effectiveIntent.originalQuery, location, needsNearbyResults, requestLocation]);
 
   const markers = useMemo<PlaceMapMarker[]>(
     () =>

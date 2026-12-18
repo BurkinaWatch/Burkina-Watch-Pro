@@ -145,6 +145,7 @@ import { BOUTIQUES_DATA } from "../boutiquesData";
 import { PHARMACIES_DATA } from "../pharmaciesData";
 import {
   getCatalogFallbackEntries,
+  mergeOsmAndCatalogPlaces,
   selectPlacesWithCatalogFallback,
 } from "../placeCatalogFallback";
 import type { Place } from "@workspace/db";
@@ -635,7 +636,13 @@ function transformLocalToPlace(entry: Record<string, any>, placeType: string) {
     tags: {
       ...(entry.tags || {}),
       category: entry.categorie || entry.type || placeType,
-      operator: entry.operateur || undefined,
+      operator: entry.operateur || entry.marque || undefined,
+      ...(placeType === "fuel" ? {
+        brand: entry.marque || undefined,
+        services: Array.isArray(entry.services) ? entry.services.join(", ") : entry.services,
+        opening_hours: entry.horaires || undefined,
+        fuel: Array.isArray(entry.carburants) ? entry.carburants.join(", ") : entry.carburants,
+      } : {}),
     },
     source: "BurkinaWatch",
     confidenceScore: "1.00",
@@ -5031,6 +5038,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         limit: limit ? parseInt(limit as string) : undefined,
         offset: offset ? parseInt(offset as string) : undefined,
       });
+
+      if (placeType === "fuel") {
+        const catalogPlaces = getCatalogFallbackEntries("fuel")
+          .map((entry) => transformLocalToPlace(entry, "fuel"))
+          .filter((place) => {
+            if (region && place.region !== region) return false;
+            if (ville && place.ville !== ville) return false;
+            if (search) {
+              const query = String(search).toLocaleLowerCase("fr-FR");
+              return [place.name, place.address, place.quartier, place.ville]
+                .filter(Boolean)
+                .join(" ")
+                .toLocaleLowerCase("fr-FR")
+                .includes(query);
+            }
+            return true;
+          });
+        const placesToServe = mergeOsmAndCatalogPlaces(response.places, catalogPlaces);
+
+        return res.json({
+          places: placesToServe,
+          total: placesToServe.length,
+          lastUpdated: response.lastUpdated || new Date(),
+          source: response.places.length ? "BurkinaWatch + OpenStreetMap" : "BurkinaWatch",
+        });
+      }
 
       // Les catégories d'hébergement sont regroupées dans une seule page Web.
       // Le catalogue doit donc couvrir hôtels, auberges, hostels et motels.

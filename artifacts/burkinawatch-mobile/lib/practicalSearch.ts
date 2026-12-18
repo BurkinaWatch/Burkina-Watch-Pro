@@ -30,14 +30,22 @@ function removeSearchNoise(query: string, terms: string[] = []) {
     searchText = searchText.replace(normalizePracticalSearch(term), ' ');
   }
   return searchText
-    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|max|budget|tel|type|pourrais)\b/g, ' ')
+    .replace(/\b(je|j|cherche|cherchons|recherche|recherchez|trouve|trouver|vais|va|veux|veut|voudrais|acheter|achete|achète|une|un|des|du|de|la|le|les|pour|ou|où|a|à|au|aux|moi|mon|ma|mes|ce|cette|cet|dans|sur|maintenant|soir|aujourd hui|aujourd'hui|disponible|disponibles|ouvert|ouverte|ouverts|ouvertes|garde|proche|pres|près|pres de|autour|besoin|avec|chez|urgent|urgence|moins|plus|service|max|budget|tel|type|pourrais)\b/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\b\d[\d\s.]*\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 export const normalizePracticalSearch = (value: string) =>
-  value.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
+  value
+    .toLocaleLowerCase('fr-FR')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[-–—_/]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 function parseBudget(query: string) {
   const match = query.match(/\b(\d[\d\s.]*)\s*(?:f|fcfa|francs)?\b/i);
