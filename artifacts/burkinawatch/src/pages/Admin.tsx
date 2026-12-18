@@ -36,15 +36,15 @@ export default function Admin() {
         <Header showNotifications={false} />
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-5 border-b border-border/80 pb-6">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 text-primary">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="admin-console-title">
+                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl" data-testid="admin-console-title">
                   Console d'administration BurkinaWatch
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -68,7 +68,7 @@ export default function Admin() {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/60 p-1 print:hidden">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border/70 bg-muted/55 p-1.5 print:hidden">
             <TabsTrigger value="overview" className="gap-1.5" data-testid="tab-admin-overview">
               <BarChart3 className="h-4 w-4" />
               <span>Vue d'ensemble</span>

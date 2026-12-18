@@ -194,9 +194,9 @@ export default function SignalementCard({
 
   return (
     <Link href={`/signalement/${id}`} className="block">
-      <Card className={`overflow-hidden ${isSOS ? "border-2 border-category-urgence" : ""} hover:shadow-lg transition-shadow cursor-pointer`}>
+      <Card className={`group overflow-hidden ${isSOS ? "border-2 border-category-urgence" : ""} transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-md`}>
         {displayMedias.length > 0 && (
-          <div className="relative w-full h-48 bg-black">
+          <div className="relative h-48 w-full bg-muted sm:h-52">
             {displayMedias.length === 1 ? (
               displayMedias[0].startsWith('data:video/') ? (
                 <video
@@ -250,7 +250,7 @@ export default function SignalementCard({
             )}
           </div>
         )}
-        <CardContent className="p-4">
+        <CardContent className="p-4 sm:p-5">
         {displayMedias.length === 0 && (
           <div className="flex flex-wrap gap-2 mb-3">
             <CategoryBadge categorie={categorie as Categorie} />
@@ -263,7 +263,7 @@ export default function SignalementCard({
           </div>
         )}
 
-        <h3 className="text-lg font-semibold mb-2 line-clamp-2" data-testid={`link-signalement-${id}`}>
+        <h3 className="mb-2 line-clamp-2 text-lg font-semibold leading-snug tracking-tight" data-testid={`link-signalement-${id}`}>
           {titre}
         </h3>
         <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
@@ -353,7 +353,7 @@ export default function SignalementCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1 pt-3 border-t" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+        <div className="flex items-center gap-1 border-t border-border/70 pt-3" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
           <Button
             variant="ghost"
             size="sm"

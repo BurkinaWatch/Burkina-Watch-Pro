@@ -71,7 +71,7 @@ export default function SOSPublier() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/signalements"] });
       toast({
-        title: "🚨 SOS Envoyé",
+        title: "SOS envoyé",
         description: "Votre alerte d'urgence a été diffusée. Les autorités ont été notifiées.",
       });
       form.reset();
@@ -279,7 +279,7 @@ export default function SOSPublier() {
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1 text-white">
-                <h2 className="text-xl font-bold mb-2">🚨 Alerte SOS d'Urgence</h2>
+                <h2 className="text-xl font-bold mb-2">Alerte SOS d'Urgence</h2>
                 <p className="text-white/90 text-sm">
                   Ce formulaire est destiné aux <strong>situations d'urgence réelle</strong> nécessitant une intervention immédiate des autorités.
                 </p>
@@ -376,9 +376,9 @@ export default function SOSPublier() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="critique">🔴 Critique - Danger immédiat</SelectItem>
-                          <SelectItem value="moyen">🟡 Moyen - Intervention rapide</SelectItem>
-                          <SelectItem value="faible">🟢 Faible - Non urgent</SelectItem>
+                          <SelectItem value="critique">Critique - Danger immédiat</SelectItem>
+                          <SelectItem value="moyen">Moyen - Intervention rapide</SelectItem>
+                          <SelectItem value="faible">Faible - Non urgent</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

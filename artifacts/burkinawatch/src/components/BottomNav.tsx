@@ -18,15 +18,14 @@ export default function BottomNav() {
 
   return (
     <nav 
-      className={`fixed bottom-0 left-0 right-0 z-40 ${!isAuthenticated ? 'md:hidden' : ''}`}
+       className={`fixed bottom-0 left-0 right-0 z-40 border-t border-border/80 shadow-[0_-8px_28px_hsl(150_20%_20%_/_0.06)] ${!isAuthenticated ? 'md:hidden' : ''}`}
       style={{
-        background: "hsl(var(--background) / 0.96)",
-        backdropFilter: "blur(18px)",
-        borderTop: "1px solid hsl(var(--border) / 0.85)"
+        background: "hsl(var(--background) / 0.97)",
+        backdropFilter: "blur(18px)"
       }}
       data-testid="bottom-nav"
     >
-      <div className="mx-auto relative flex h-[4.5rem] max-w-screen-xl items-center justify-around gap-1 px-2 pb-[env(safe-area-inset-bottom)] sm:px-4">
+        <div className="mx-auto relative flex min-h-[4.65rem] max-w-screen-xl items-center justify-around gap-1 px-2 pb-[env(safe-area-inset-bottom)] sm:px-4">
         {navItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = location === item.path;
@@ -44,7 +43,7 @@ export default function BottomNav() {
                 variant="ghost"
                 size="sm"
                 className={`
-                  group relative flex h-auto min-w-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl px-3 py-2
+                  group relative flex h-auto min-h-12 min-w-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl px-3 py-2
                   transition-all duration-200 ease-out
                   ${item.highlight 
                     ? "text-destructive"
@@ -59,9 +58,9 @@ export default function BottomNav() {
                 <div className={`
                   relative flex items-center justify-center transition-colors duration-200
                   ${item.highlight 
-                    ? "rounded-full border border-destructive/20 bg-destructive/10 p-2.5"
+                     ? "rounded-2xl border border-destructive/20 bg-destructive/10 p-2"
                     : isActive
-                      ? "rounded-full bg-primary/10 p-2"
+                       ? "rounded-2xl bg-primary/10 p-2"
                       : "p-2"
                   }
                   ${!item.highlight && !isActive ? "rounded-full group-hover:bg-muted" : ""}

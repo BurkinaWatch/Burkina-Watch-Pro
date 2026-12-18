@@ -7,15 +7,15 @@ export default function NotFoundScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+        <Stack.Screen options={{ title: 'Page introuvable' }} />
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          This screen doesn&apos;t exist.
+          Cette page n’existe pas.
         </Text>
 
         <Link href="/" style={styles.link}>
           <Text style={[styles.linkText, { color: colors.primary }]}>
-            Go to home screen!
+            Retour à l’accueil
           </Text>
         </Link>
       </View>
@@ -28,17 +28,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: 24,
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontFamily: 'Inter_700Bold',
+    fontSize: 22,
+    lineHeight: 29,
+    textAlign: 'center',
   },
   link: {
-    marginTop: 15,
-    paddingVertical: 15,
+    marginTop: 16,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   linkText: {
+    fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
   },
 });

@@ -334,7 +334,7 @@ export default function Urgences() {
 
       // Icône d'urgence
       ctx.font = '200px Arial';
-      ctx.fillText('🚨', canvas.width / 2, 520);
+      ctx.fillText('SOS', canvas.width / 2, 520);
 
       // Nom du service
       ctx.fillStyle = colors.text;

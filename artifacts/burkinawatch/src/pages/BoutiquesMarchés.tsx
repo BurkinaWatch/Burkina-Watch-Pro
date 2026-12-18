@@ -138,13 +138,13 @@ const REGIONS = REGION_NAMES;
 
 const CATEGORIES = [
   { value: "all", label: "Toutes les catégories" },
-  { value: "marche", label: "🏪 Marchés" },
-  { value: "supermarche", label: "🛒 Supermarchés" },
-  { value: "vetements", label: "👕 Vêtements" },
-  { value: "electronique", label: "📱 Électronique" },
-  { value: "artisanat", label: "🎨 Artisanat" },
-  { value: "alimentation", label: "🥖 Alimentation" },
-  { value: "divers", label: "🛍️ Divers" }
+  { value: "marche", label: "Marchés" },
+  { value: "supermarche", label: "Supermarchés" },
+  { value: "vetements", label: "Vêtements" },
+  { value: "electronique", label: "Électronique" },
+  { value: "artisanat", label: "Artisanat" },
+  { value: "alimentation", label: "Alimentation" },
+  { value: "divers", label: "Divers" }
 ];
 
 export default function BoutiquesMarchés() {
@@ -256,7 +256,6 @@ export default function BoutiquesMarchés() {
 
         <div className="mb-6">
           <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-            <span className="text-2xl">🛍️</span>
             Boutiques & Marchés
           </h1>
           <p className="text-muted-foreground">

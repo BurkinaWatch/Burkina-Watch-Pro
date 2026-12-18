@@ -1047,7 +1047,7 @@ export default function Home() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Tous les statuts</SelectItem>
-                      <SelectItem value="sos">🚨 SOS uniquement</SelectItem>
+                      <SelectItem value="sos">SOS uniquement</SelectItem>
                       <SelectItem value="en_cours">En cours</SelectItem>
                       <SelectItem value="resolu">Résolu</SelectItem>
                     </SelectContent>
@@ -1170,7 +1170,10 @@ export default function Home() {
                           </div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">{result.categorie}</span>
-                            <span className="text-[10px]">❤️ {result.likes || 0}</span>
+                            <span className="inline-flex items-center gap-1 text-[10px]">
+                              <Heart className="h-3 w-3" aria-hidden="true" />
+                              {result.likes || 0}
+                            </span>
                             <span className="text-[10px]">
                               {new Date(result.createdAt).toLocaleDateString('fr-FR', { 
                                 day: 'numeric', 
@@ -1302,7 +1305,8 @@ export default function Home() {
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
                   <p className="text-sm text-foreground font-bold text-center uppercase tracking-wide">
-                    ⚠️ Informations cruciales pour votre sécurité
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                    Informations cruciales pour votre sécurité
                   </p>
                   <div className="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
                 </div>

@@ -74,7 +74,7 @@ export default function ModerationDialog({
             {suggestion && (
               <div className="bg-primary/10 p-3 rounded-lg text-left">
                 <p className="text-xs font-semibold mb-1 text-primary">
-                  💡 {t("moderation.suggestion")}:
+                  {t("moderation.suggestion")}:
                 </p>
                 <p className="text-sm italic">{suggestion}</p>
               </div>

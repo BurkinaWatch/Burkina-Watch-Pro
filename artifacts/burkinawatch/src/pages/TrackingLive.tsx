@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { MapPin, StopCircle, Loader2, Share2, ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { MapPin, StopCircle, Loader2, Share2, ArrowLeft, RefreshCw, ShieldCheck, AlertTriangle } from "lucide-react";
 import type { TrackingSession, EmergencyContact } from "@shared/schema";
 import { Link } from "wouter";
 
@@ -123,7 +123,7 @@ export default function TrackingLive() {
           }, index * 500);
         });
         
-        const addressInfo = data.address ? `\n📍 ${data.address}` : "";
+        const addressInfo = data.address ? `\n${data.address}` : "";
         toast({
           title: "Tracking arrêté",
           description: `Position finale partagée avec ${data.whatsappUrls.length} contact(s) d'urgence via WhatsApp${addressInfo}`,
@@ -232,7 +232,7 @@ export default function TrackingLive() {
     const destination = activeSession?.destinationLabel
       ? `Destination : ${activeSession.destinationLabel}`
       : "Destination non renseignée";
-    const message = `🛡️ Déplacement protégé\n\n${destination}\n${trackingUrl ? `Suivi volontaire : ${trackingUrl}\n` : ""}${currentPosition ? `Position actuelle : ${mapsUrl}` : ""}\n\nJe confirmerai mon arrivée dans BurkinaWatch.`;
+    const message = `Déplacement protégé\n\n${destination}\n${trackingUrl ? `Suivi volontaire : ${trackingUrl}\n` : ""}${currentPosition ? `Position actuelle : ${mapsUrl}` : ""}\n\nJe confirmerai mon arrivée dans BurkinaWatch.`;
 
     selectedContacts.forEach((contact, index) => {
       const cleanPhone = contact.phone.replace(/[^\d+]/g, '');
@@ -331,7 +331,7 @@ export default function TrackingLive() {
             {isTracking && activeSession?.signalStatus === "signal_lost" && (
               <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-800 dark:bg-red-950/30 dark:text-red-100">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 text-lg" aria-hidden="true">⚠</span>
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <div>
                     <p className="font-semibold">Signal perdu</p>
                     <p className="mt-1 text-sm">

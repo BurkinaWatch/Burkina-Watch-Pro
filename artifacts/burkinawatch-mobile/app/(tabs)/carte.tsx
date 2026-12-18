@@ -57,7 +57,7 @@ export default function MapScreen() {
           </View>
           <Text style={[styles.mapLabel, { color: colors.mutedForeground }]}>Alertes BurkinaWatch</Text>
         </View>
-        <Pressable onPress={() => void locate()} style={[styles.locationButton, { backgroundColor: colors.primary }]} testID="button-enable-location">
+        <Pressable accessibilityRole="button" accessibilityLabel="Utiliser ma position" onPress={() => void locate()} style={[styles.locationButton, { backgroundColor: colors.primary }]} testID="button-enable-location">
           <Feather name="crosshair" size={17} color={colors.primaryForeground} />
           <Text style={[styles.locationText, { color: colors.primaryForeground }]}>Utiliser ma position</Text>
         </Pressable>
@@ -89,20 +89,20 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
-  mapCard: { borderRadius: 20, borderWidth: 1, overflow: 'hidden', padding: 12 },
-  mapVisual: { borderRadius: 14, height: 210, overflow: 'hidden', position: 'relative' },
+  mapCard: { borderRadius: 16, borderWidth: 1, overflow: 'hidden', padding: 12 },
+  mapVisual: { borderRadius: 12, height: 226, overflow: 'hidden', position: 'relative' },
   mapRoad: { borderRadius: 99, height: 16, position: 'absolute', transform: [{ rotate: '22deg' }], width: '120%' },
   roadOne: { left: -40, top: 50 },
   roadTwo: { left: -30, top: 125, transform: [{ rotate: '-28deg' }] },
   roadThree: { left: 45, top: 15, transform: [{ rotate: '82deg' }] },
   pin: { alignItems: 'center', borderRadius: 99, borderWidth: 3, height: 45, justifyContent: 'center', left: '48%', position: 'absolute', top: '41%', width: 45 },
   mapLabel: { bottom: 12, fontFamily: 'Inter_500Medium', fontSize: 11, left: 12, position: 'absolute' },
-  locationButton: { alignItems: 'center', borderRadius: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 12, paddingVertical: 13 },
+  locationButton: { alignItems: 'center', borderRadius: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 12, minHeight: 48, paddingVertical: 12 },
   locationText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   locationStatus: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, marginTop: 9, textAlign: 'center' },
   coordinates: { fontFamily: 'Inter_600SemiBold', fontSize: 12, marginTop: 4, textAlign: 'center' },
   serviceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  service: { alignItems: 'center', borderRadius: 14, borderWidth: 1, gap: 8, justifyContent: 'center', minHeight: 82, padding: 10, width: '31%' },
-  serviceText: { fontFamily: 'Inter_500Medium', fontSize: 11, textAlign: 'center' },
+  service: { alignItems: 'center', borderRadius: 12, borderWidth: 1, gap: 9, justifyContent: 'center', minHeight: 86, padding: 10, width: '31%' },
+  serviceText: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center' },
   resultText: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
 });

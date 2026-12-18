@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Phone, Clock, Globe, Mail, ExternalLink, Locate, Activity, ShieldCheck, UtensilsCrossed, Star, DollarSign, Share2, MessageCircle, Camera, Pencil, AlertTriangle, ShoppingBag } from "lucide-react";
+import { MapPin, Phone, Clock, Globe, Mail, ExternalLink, Locate, Activity, ShieldCheck, UtensilsCrossed, Star, DollarSign, Share2, MessageCircle, Camera, Pencil, AlertTriangle, ShoppingBag, CheckCircle2, XCircle } from "lucide-react";
 import type { Place } from "@shared/schema";
 import { SourceBadge } from "./SourceBadge";
 import { LocationValidator } from "./LocationValidator";
@@ -215,9 +215,7 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
         </div>
         <div className={`mt-2 rounded-md border px-2.5 py-1.5 text-xs ${getFreshnessClasses(freshness.tone)}`}>
           <div className="flex items-center gap-1.5 font-medium">
-            <span aria-hidden="true">
-              {freshness.tone === "recent" ? "🟢" : freshness.tone === "contested" ? "🔴" : freshness.tone === "old" ? "⚪" : "🟡"}
-            </span>
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current opacity-70" />
             <span>{freshness.label}</span>
           </div>
           <p className="mt-0.5 opacity-85">{freshness.detail}</p>
@@ -288,7 +286,13 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
                 ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
                 : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"
           }`}>
-            <span aria-hidden="true">{mobileMoneyStatus.tone === "available" ? "✓" : mobileMoneyStatus.tone === "closed" ? "✕" : "⚠"}</span>
+            {mobileMoneyStatus.tone === "available" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : mobileMoneyStatus.tone === "closed" ? (
+              <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
             <span>{mobileMoneyStatus.label}</span>
           </div>
         )}

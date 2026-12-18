@@ -16,6 +16,7 @@ import {
   Star, 
   Search, 
   ArrowRight, 
+  ArrowUpRight,
   Building2, 
   Route as RouteIcon,
   Calendar,
@@ -485,7 +486,7 @@ export default function Gares() {
                       </p>
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl font-bold tracking-tight">{stats.totalCompagnies}</span>
-                        <span className="text-sm font-medium text-green-600">↗</span>
+                        <ArrowUpRight className="h-4 w-4 text-green-600" aria-label="En hausse" />
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-primary/10 transition-transform duration-300 group-hover:scale-110">

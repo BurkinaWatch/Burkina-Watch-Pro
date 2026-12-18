@@ -19,5 +19,10 @@ export function useColors() {
     scheme === 'dark' && 'dark' in colors
       ? (colors as unknown as { dark: typeof colors.light }).dark
       : colors.light;
-  return { ...palette, radius: colors.radius };
+  return {
+    ...palette,
+    radius: colors.radius,
+    radiusScale: colors.radiusScale,
+    motion: colors.motion,
+  };
 }

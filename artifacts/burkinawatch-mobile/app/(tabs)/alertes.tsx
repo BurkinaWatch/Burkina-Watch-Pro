@@ -68,13 +68,13 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  banner: { alignItems: 'center', borderRadius: 17, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 15 },
+  banner: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 13, padding: 16 },
   bannerIcon: { alignItems: 'center', borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
   bannerCopy: { flex: 1 },
-  bannerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
-  bannerText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, marginTop: 4 },
+  bannerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 15 },
+  bannerText: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, marginTop: 5 },
   errorWrap: { alignItems: 'center', gap: 12 },
-  loginLink: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  notification: { alignItems: 'flex-start', borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 15 },
-  notificationTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  loginLink: { fontFamily: 'Inter_600SemiBold', fontSize: 14, minHeight: 44, textAlignVertical: 'center' },
+  notification: { alignItems: 'flex-start', borderRadius: 13, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 16 },
+  notificationTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 15 },
 });

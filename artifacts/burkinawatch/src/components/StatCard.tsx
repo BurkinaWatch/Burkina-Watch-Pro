@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LucideIcon, Loader2 } from "lucide-react";
+import { LucideIcon, Loader2, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface StatCardProps {
@@ -127,7 +127,11 @@ export default function StatCard({
               <span className="text-4xl font-bold tracking-tight">{value}</span>
               {trend !== "neutral" && (
                 <span className={cn("text-sm font-medium", trendColors[trend])}>
-                  {trend === "up" ? "↗" : "↘"}
+                  {trend === "up" ? (
+                    <ArrowUpRight className="h-4 w-4" aria-label="En hausse" />
+                  ) : (
+                    <ArrowDownRight className="h-4 w-4" aria-label="En baisse" />
+                  )}
                 </span>
               )}
             </>

@@ -108,10 +108,10 @@ export default function Publier() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FrontendSignalement) => {
-      console.log("🚀 Mutation démarrée, envoi des données:", data);
+      console.log("Mutation démarrée, envoi des données:", data);
       
       if (!navigator.onLine) {
-        console.log("📴 Hors ligne - Sauvegarde locale");
+        console.log("Hors ligne - Sauvegarde locale");
         const offlineData = {
           titre: data.titre,
           description: data.description,
@@ -129,10 +129,10 @@ export default function Publier() {
       
       try {
         const res = await apiRequest("POST", "/api/signalements", data);
-        console.log("✅ Réponse reçue:", res.status);
+        console.log("Réponse reçue:", res.status);
         return res.json();
       } catch (error) {
-        console.error("❌ Erreur dans mutationFn:", error);
+        console.error("Erreur dans mutationFn:", error);
         if (!navigator.onLine) {
           const offlineData = {
             titre: data.titre,
@@ -153,7 +153,7 @@ export default function Publier() {
     },
     onSuccess: (result) => {
       if (result?.offline) {
-        console.log("📴 Signalement sauvegardé hors ligne");
+        console.log("Signalement sauvegardé hors ligne");
         setSavedOffline(true);
         toast({
           title: "Sauvegarde hors ligne",
@@ -166,7 +166,7 @@ export default function Publier() {
         return;
       }
       
-      console.log("✅ Mutation réussie");
+      console.log("Mutation réussie");
       queryClient.invalidateQueries({ queryKey: ["/api/signalements"] });
       toast({
         title: isPlaceContribution ? "Contribution envoyée" : "Signalement créé",
@@ -178,7 +178,7 @@ export default function Publier() {
       setLocation("/feed");
     },
     onError: (error: any) => {
-      console.error("❌ Erreur complète dans onError:", error);
+      console.error("Erreur complète dans onError:", error);
       if (isUnauthorizedError(error)) {
         toast({
           title: "Non autorisé",
@@ -364,7 +364,7 @@ export default function Publier() {
   };
 
   const onSubmit = (data: FrontendSignalement) => {
-    console.log("📝 onSubmit appelé");
+    console.log("onSubmit appelé");
     console.log("Données du formulaire:", data);
     console.log("Erreurs du formulaire:", form.formState.errors);
     console.log("État de la mutation avant:", { isPending: createMutation.isPending, isError: createMutation.isError });

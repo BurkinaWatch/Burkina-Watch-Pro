@@ -132,13 +132,13 @@ export default function Connexion() {
         <title>Connexion - Burkina Watch</title>
       </Helmet>
       <Header showNotifications={false} />
-      <div className="flex-1 flex items-center justify-center p-4 bg-gradient-to-b from-background to-muted/20">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+      <main className="relative flex flex-1 items-center justify-center bg-gradient-to-br from-background via-muted/30 to-secondary/10 p-4 py-10">
+        <Card className="relative w-full max-w-md border-border/80 shadow-lg">
+          <CardHeader className="space-y-3 text-center">
+            <div className="mx-auto mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10">
               <Shield className="w-8 h-8 text-primary" />
             </div>
-            <CardTitle className="text-2xl">Burkina Secure</CardTitle>
+            <CardTitle className="font-display text-2xl tracking-tight">Burkina Secure</CardTitle>
             <CardDescription>
               {step === "input" 
                 ? "Connectez-vous avec votre email ou téléphone" 
@@ -288,7 +288,7 @@ export default function Connexion() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </main>
     </div>
   );
 }

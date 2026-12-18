@@ -68,6 +68,8 @@ export default function HomeScreen() {
           return (
             <Pressable
               key={action.route}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
               onPress={() => router.push(action.route)}
               style={({ pressed }) => [styles.action, { backgroundColor: background, borderColor: colors.border, opacity: pressed ? 0.78 : 1 }]}
               testID={`quick-${action.label.toLowerCase()}`}
@@ -99,24 +101,24 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', borderRadius: 24, flexDirection: 'row', gap: 15, justifyContent: 'space-between', minHeight: 184, overflow: 'hidden', padding: 22, paddingLeft: 26, position: 'relative' },
+  hero: { alignItems: 'center', borderRadius: 20, flexDirection: 'row', gap: 15, justifyContent: 'space-between', minHeight: 198, overflow: 'hidden', padding: 22, paddingLeft: 23, position: 'relative' },
   heroImage: { opacity: 0.22 },
   heroWash: { bottom: 0, left: 0, opacity: 0.84, position: 'absolute', right: 0, top: 0 },
   heroAccent: { borderRadius: 99, height: 7, left: 0, position: 'absolute', top: 0, width: 72 },
   heroCopy: { flex: 1 },
-  kicker: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.3, opacity: 0.8 },
-  heroTitle: { fontFamily: 'Inter_700Bold', fontSize: 27, letterSpacing: -0.8, lineHeight: 31, marginTop: 8 },
-  slogan: { flexDirection: 'row', gap: 5, marginTop: 10 },
+  kicker: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.5, opacity: 0.86 },
+  heroTitle: { fontFamily: 'Inter_700Bold', fontSize: 29, letterSpacing: -1, lineHeight: 34, marginTop: 10 },
+  slogan: { flexDirection: 'row', gap: 6, marginTop: 11 },
   sloganWord: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  heroBody: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, marginTop: 8, opacity: 0.86 },
+  heroBody: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, marginTop: 9, opacity: 0.9 },
   shield: { alignItems: 'center', borderRadius: 99, borderWidth: 2, height: 84, justifyContent: 'center', width: 84 },
   actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  action: { alignItems: 'center', borderRadius: 15, borderWidth: 1, flexBasis: '47%', flexDirection: 'row', gap: 10, minHeight: 56, paddingHorizontal: 14 },
-  actionText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  stats: { alignItems: 'center', borderRadius: 17, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-around', padding: 16 },
+  action: { alignItems: 'center', borderRadius: 13, borderWidth: 1, flexBasis: '47%', flexDirection: 'row', gap: 10, minHeight: 58, paddingHorizontal: 14 },
+  actionText: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  stats: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-around', padding: 17 },
   stat: { alignItems: 'center', flex: 1 },
-  statValue: { fontFamily: 'Inter_700Bold', fontSize: 22 },
-  statLabel: { fontFamily: 'Inter_400Regular', fontSize: 11, marginTop: 3 },
+  statValue: { fontFamily: 'Inter_700Bold', fontSize: 23, letterSpacing: -0.5 },
+  statLabel: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 4 },
   divider: { height: 34, width: StyleSheet.hairlineWidth },
   list: { gap: 10 },
 });

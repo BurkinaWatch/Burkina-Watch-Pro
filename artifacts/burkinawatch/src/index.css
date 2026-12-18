@@ -15,6 +15,23 @@
   --content-primary: 150 10% 15%;
   --content-secondary: 150 8% 40%;
   --outline-subtle: 140 15% 88%;
+  /* BurkinaWatch design system: brand primitives stay intact; semantic tokens
+     give every routed surface the same calm, readable civic interface. */
+  --color-primary: hsl(var(--brand-green));
+  --color-secondary: hsl(var(--brand-gold));
+  --color-danger: hsl(var(--brand-red));
+  --surface-page: hsl(42 24% 97%);
+  --surface-soft: hsl(42 22% 95%);
+  --surface-card: hsl(0 0% 100%);
+  --surface-overlay: hsl(0 0% 100%);
+  --text-strong: hsl(150 14% 16%);
+  --text-subtle: hsl(150 8% 39%);
+  --text-quiet: hsl(145 7% 49%);
+  --border-soft: hsl(140 15% 87%);
+  --radius-control: .7rem;
+  --radius-surface: 1rem;
+  --space-page-inline: clamp(1rem, 3vw, 2rem);
+  --shadow-surface: 0 1px 2px hsl(150 20% 20% / .04), 0 8px 24px hsl(150 20% 20% / .035);
 
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
@@ -145,6 +162,15 @@
   --content-primary: 120 15% 90%;
   --content-secondary: 120 10% 65%;
   --outline-subtle: 140 15% 22%;
+  --surface-page: hsl(140 20% 10%);
+  --surface-soft: hsl(140 19% 13%);
+  --surface-card: hsl(140 18% 13%);
+  --surface-overlay: hsl(140 18% 16%);
+  --text-strong: hsl(120 15% 92%);
+  --text-subtle: hsl(120 10% 68%);
+  --text-quiet: hsl(120 8% 56%);
+  --border-soft: hsl(140 15% 24%);
+  --shadow-surface: 0 1px 2px hsl(140 40% 4% / .3), 0 8px 24px hsl(140 40% 4% / .14);
 
   --button-outline: rgba(255,255,255, .10);
   --badge-outline: rgba(255,255,255, .05);
@@ -305,6 +331,10 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     text-rendering: optimizeLegibility;
+    background-color: var(--surface-page);
+    color: var(--text-strong);
+    font-size: 0.9375rem;
+    line-height: 1.55;
   }
 
   button,
@@ -314,6 +344,25 @@
     transition-property: color, background-color, border-color, opacity, transform, box-shadow;
     transition-duration: 160ms;
     transition-timing-function: ease-out;
+  }
+
+  ::selection {
+    background: hsl(var(--brand-gold) / .38);
+    color: var(--text-strong);
+  }
+
+  :where(input, textarea, select, button, a, [role="button"], [tabindex]):focus-visible {
+    outline: 3px solid hsl(var(--ring) / .72);
+    outline-offset: 2px;
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--text-strong);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
@@ -439,8 +488,68 @@
   }
 
   .hover-elevate:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--shadow-surface);
+  }
+
+  /* Shared finishing layer: utility classes remain the layout authority,
+     these rules establish consistent component states across all routes. */
+  .shadcn-card {
+    border-color: hsl(var(--border) / .82);
+    border-radius: var(--radius-surface);
+    background-color: var(--surface-card);
+    box-shadow: var(--shadow-surface);
+  }
+
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea, [role="combobox"]) {
+    min-height: 2.75rem;
+    border-radius: var(--radius-control);
+    border-color: hsl(var(--input));
+    background-color: var(--surface-card);
+    color: var(--text-strong);
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--text-quiet);
+    opacity: 1;
+  }
+
+  :where(input, textarea, select):disabled {
+    background-color: var(--surface-soft);
+    color: var(--text-quiet);
+  }
+
+  :where(label) {
+    color: var(--text-strong);
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+
+  :where(table) {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(th) {
+    color: var(--text-subtle);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+  }
+
+  :where(td, th) {
+    border-bottom: 1px solid hsl(var(--border) / .8);
+  }
+
+  @media (max-width: 767px) {
+    :where(button, a[role="button"], [role="button"]) {
+      touch-action: manipulation;
+    }
+    .shadcn-card {
+      border-radius: .9rem;
+    }
   }
 
   /* Mode Discret */

@@ -16,6 +16,9 @@ export function SignalementCard({
   const status = item.statut || item.status || 'Publié';
   return (
     <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${title}, ${category}, ${status}`}
+      accessibilityState={{ disabled: !onPress }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -43,13 +46,13 @@ export function SignalementCard({
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 16, borderWidth: 1, gap: 12, padding: 14 },
+  card: { borderRadius: 14, borderWidth: 1, gap: 13, padding: 16 },
   top: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   icon: { alignItems: 'center', borderRadius: 12, height: 38, justifyContent: 'center', width: 38 },
   copy: { flex: 1 },
-  title: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
-  meta: { fontFamily: 'Inter_400Regular', fontSize: 11, marginTop: 4 },
+  title: { fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20 },
+  meta: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 5 },
   status: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 5 },
   statusText: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
-  description: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
+  description: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
 });

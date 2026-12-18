@@ -125,7 +125,7 @@ export default function Profil() {
 
       // Icône d'urgence
       ctx.font = '200px Arial';
-      ctx.fillText('🚨', canvas.width / 2, 520);
+      ctx.fillText('SOS', canvas.width / 2, 520);
 
       // Nom du contact
       ctx.fillStyle = colors.text;
@@ -765,14 +765,14 @@ export default function Profil() {
     // Points: +10 par signalement validé, estimation pour les confirmations
     const points = (validatedCount * 10) + (totalSignalements * 5);
 
-    let badge = { icon: "🟢", label: "Citoyen Actif", color: "bg-green-100 text-green-800 border-green-300" };
+    let badge = { icon: "", label: "Citoyen Actif", color: "bg-green-100 text-green-800 border-green-300" };
 
     if (points >= 200) {
-      badge = { icon: "🔴", label: "Ambassadeur Local", color: "bg-red-100 text-red-800 border-red-300" };
+      badge = { icon: "", label: "Ambassadeur Local", color: "bg-red-100 text-red-800 border-red-300" };
     } else if (points >= 100) {
-      badge = { icon: "🟡", label: "Reporter Fiable", color: "bg-yellow-100 text-yellow-800 border-yellow-300" };
+      badge = { icon: "", label: "Reporter Fiable", color: "bg-yellow-100 text-yellow-800 border-yellow-300" };
     } else if (points >= 50) {
-      badge = { icon: "🔵", label: "Veilleur Régional", color: "bg-blue-100 text-blue-800 border-blue-300" };
+      badge = { icon: "", label: "Veilleur Régional", color: "bg-blue-100 text-blue-800 border-blue-300" };
     }
 
     return { points, badge, validatedCount };
@@ -851,10 +851,10 @@ export default function Profil() {
                       </h2>
                       <p className="text-muted-foreground mb-2">{user.email || "Pas d'email"}</p>
                       {user.ville && (
-                        <p className="text-sm text-muted-foreground mb-2">📍 {user.ville}</p>
+                        <p className="text-sm text-muted-foreground mb-2">Ville : {user.ville}</p>
                       )}
                       {user.telephone && (
-                        <p className="text-sm text-muted-foreground mb-2">📞 {user.telephone}</p>
+                        <p className="text-sm text-muted-foreground mb-2">Téléphone : {user.telephone}</p>
                       )}
                       {user.metier && ( // Display metier in read mode
                         <div className="flex items-center gap-2 mb-2">

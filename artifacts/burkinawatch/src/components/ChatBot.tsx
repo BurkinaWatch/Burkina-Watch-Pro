@@ -85,7 +85,7 @@ export default function ChatBot() {
         recognitionRef.current?.start();
         setIsListening(true);
         toast({
-          title: "🎤 Écoute en cours...",
+          title: "Écoute en cours...",
           description: "Parlez maintenant. Votre message sera transcrit automatiquement.",
         });
       } catch (error) {
@@ -137,7 +137,7 @@ export default function ChatBot() {
       return res.json();
     },
     onSuccess: (data) => {
-      const engineInfo = data.engine === "gemini" ? " 🟢" : data.engine === "groq" ? " 🔵" : "";
+      const engineInfo = data.engine === "gemini" ? " Gemini" : data.engine === "groq" ? " Groq" : "";
       setMessages(prev => [...prev, { role: "assistant", content: data.message + engineInfo }]);
     },
     onError: (error: any) => {
@@ -168,7 +168,7 @@ export default function ChatBot() {
         // Ajouter un message système dans le chat
         setMessages(prev => [...prev, {
           role: "assistant",
-          content: "⚠️ Désolé, le quota d'utilisation de l'assistant IA est temporairement épuisé. Veuillez réessayer dans quelques instants. Pour toute urgence, n'hésitez pas à appeler le 17 (Police) ou 18 (Pompiers).",
+          content: "Désolé, le quota d'utilisation de l'assistant IA est temporairement épuisé. Veuillez réessayer dans quelques instants. Pour toute urgence, n'hésitez pas à appeler le 17 (Police) ou 18 (Pompiers).",
         }]);
       } else {
         toast({
@@ -323,7 +323,7 @@ export default function ChatBot() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={isListening ? "🎤 Écoute en cours..." : historyLoading ? "Chargement..." : "Tapez ou parlez..."}
+              placeholder={isListening ? "Écoute en cours..." : historyLoading ? "Chargement..." : "Tapez ou parlez..."}
               disabled={chatMutation.isPending || historyLoading}
               className={`flex-1 text-xs md:text-sm h-9 md:h-10 transition-all duration-300 ${
                 isListening ? "border-red-500 ring-1 ring-red-500/50" : ""
@@ -364,7 +364,7 @@ export default function ChatBot() {
             </Button>
           </div>
           <p className="text-[10px] md:text-xs text-muted-foreground text-center mt-1.5 md:mt-2">
-            ⚠️ Urgence: 17 (Police) ou 18 (Pompiers)
+            Urgence : 17 (Police) ou 18 (Pompiers)
           </p>
         </div>
       </CardContent>

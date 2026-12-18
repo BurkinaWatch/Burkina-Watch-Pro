@@ -48,15 +48,15 @@ export default function SosScreen() {
 }
 
 const styles = StyleSheet.create({
-  warning: { alignItems: 'center', borderRadius: 20, flexDirection: 'row', gap: 13, padding: 19 },
+  warning: { alignItems: 'center', borderRadius: 16, flexDirection: 'row', gap: 13, padding: 19 },
   copy: { flex: 1 },
-  warningTitle: { fontFamily: 'Inter_700Bold', fontSize: 16 },
-  warningText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, marginTop: 5 },
-  list: { gap: 10 },
-  service: { alignItems: 'center', borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 14 },
+  warningTitle: { fontFamily: 'Inter_700Bold', fontSize: 17 },
+  warningText: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, marginTop: 5 },
+  list: { gap: 11 },
+  service: { alignItems: 'center', borderRadius: 13, borderWidth: 1, flexDirection: 'row', gap: 13, minHeight: 76, padding: 15 },
   serviceIcon: { alignItems: 'center', borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
-  serviceLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  serviceLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 15 },
   serviceNumber: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 4 },
-  reportButton: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 9, justifyContent: 'center', paddingVertical: 13 },
+  reportButton: { alignItems: 'center', borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 9, justifyContent: 'center', minHeight: 50, paddingVertical: 13 },
   reportText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 });

@@ -123,7 +123,7 @@ export default function AboutScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: 32,
+    gap: 36,
     paddingBottom: 20,
   },
   hero: {
@@ -133,8 +133,8 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontFamily: 'Inter_700Bold',
-    fontSize: 24,
-    letterSpacing: -0.5,
+    fontSize: 27,
+    letterSpacing: -0.7,
   },
   heroVersion: {
     fontFamily: 'Inter_500Medium',
@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
   },
   heroDescription: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 23,
     marginTop: 8,
     textAlign: 'center',
   },
@@ -160,11 +160,12 @@ const styles = StyleSheet.create({
   },
   linkItem: {
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 13,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 12,
-    padding: 14,
+    minHeight: 74,
+    padding: 15,
   },
   linkIcon: {
     alignItems: 'center',
@@ -178,11 +179,12 @@ const styles = StyleSheet.create({
   },
   linkLabel: {
     fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
+    fontSize: 15,
   },
   linkDescription: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 3,
   },
   footer: {

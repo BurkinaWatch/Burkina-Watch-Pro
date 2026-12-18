@@ -226,13 +226,13 @@ export default function EditSignalementDialog({ signalement }: EditSignalementDi
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="urgence">🚨 Urgence</SelectItem>
-                      <SelectItem value="securite">🔒 Sécurité</SelectItem>
-                      <SelectItem value="sante">🏥 Santé</SelectItem>
-                      <SelectItem value="environnement">🌳 Environnement</SelectItem>
-                      <SelectItem value="corruption">⚖️ Corruption</SelectItem>
-                      <SelectItem value="infrastructure">🏗️ Infrastructure</SelectItem>
-                      <SelectItem value="personne_recherchee">🔎 Personne recherchée</SelectItem>
+                      <SelectItem value="urgence">Urgence</SelectItem>
+                      <SelectItem value="securite">Sécurité</SelectItem>
+                      <SelectItem value="sante">Santé</SelectItem>
+                      <SelectItem value="environnement">Environnement</SelectItem>
+                      <SelectItem value="corruption">Corruption</SelectItem>
+                      <SelectItem value="infrastructure">Infrastructure</SelectItem>
+                      <SelectItem value="personne_recherchee">Personne recherchée</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

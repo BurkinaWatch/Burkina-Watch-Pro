@@ -40,13 +40,13 @@ function PanicButton({ className }: { className?: string }) {
               let errorMsg = "Impossible d'obtenir votre position";
               switch(error.code) {
                 case error.PERMISSION_DENIED:
-                  errorMsg = "🚫 Accès à la localisation refusé.\n\nPour utiliser cette fonction:\n1. Cliquez sur l'icône 🔒 dans la barre d'adresse\n2. Autorisez l'accès à la localisation\n3. Actualisez la page";
+                  errorMsg = "Accès à la localisation refusé.\n\nPour utiliser cette fonction:\n1. Ouvrez les paramètres du site dans la barre d'adresse\n2. Autorisez l'accès à la localisation\n3. Actualisez la page";
                   break;
                 case error.POSITION_UNAVAILABLE:
-                  errorMsg = "📍 Position non disponible.\n\nAssurez-vous que:\n• Le GPS est activé sur votre appareil\n• Vous êtes à l'extérieur ou près d'une fenêtre\n• Le mode 'Précision élevée' est activé dans les paramètres de localisation";
+                  errorMsg = "Position non disponible.\n\nAssurez-vous que:\n• Le GPS est activé sur votre appareil\n• Vous êtes à l'extérieur ou près d'une fenêtre\n• Le mode 'Précision élevée' est activé dans les paramètres de localisation";
                   break;
                 case error.TIMEOUT:
-                  errorMsg = "⏱️ Demande de localisation expirée.\n\nVeuillez:\n1. Activer le GPS sur votre appareil\n2. Vous placer dans un endroit avec une meilleure réception\n3. Réessayer dans quelques secondes";
+                  errorMsg = "Demande de localisation expirée.\n\nVeuillez:\n1. Activer le GPS sur votre appareil\n2. Vous placer dans un endroit avec une meilleure réception\n3. Réessayer dans quelques secondes";
                   break;
               }
               reject(new Error(errorMsg));
@@ -85,7 +85,7 @@ function PanicButton({ className }: { className?: string }) {
       }
 
       toast({
-        title: "🚨 Alerte envoyée",
+        title: "Alerte envoyée",
         description: `Vos contacts d'urgence ont été notifiés de votre position.`,
         variant: "destructive",
       });
@@ -95,7 +95,7 @@ function PanicButton({ className }: { className?: string }) {
       console.error("Erreur alerte panique:", error);
       const errorMessage = error?.message || "Impossible d'envoyer l'alerte panique. Vérifiez votre connexion et vos paramètres de localisation.";
       toast({
-        title: "❌ Erreur",
+        title: "Erreur",
         description: errorMessage,
         variant: "destructive",
         duration: 8000, // Longer duration for permission instructions
@@ -162,9 +162,10 @@ function PanicButton({ className }: { className?: string }) {
     <Button
       size="lg"
       variant="destructive"
-      className={`${className} bg-gradient-to-br from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 dark:from-red-700 dark:to-red-800 dark:hover:from-red-800 dark:hover:to-red-900 shadow-md border border-red-400/50 dark:border-red-500/50 transition-all duration-200 hover:scale-105 active:scale-95`}
+      className={`${className} min-h-12 min-w-12 bg-gradient-to-br from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 dark:from-red-700 dark:to-red-800 dark:hover:from-red-800 dark:hover:to-red-900 shadow-md border border-red-400/50 dark:border-red-500/50 transition-all duration-200 hover:scale-105 active:scale-95`}
       onClick={handlePanicPress}
       disabled={isActivating || contactsLoading}
+      aria-label="Envoyer une alerte de panique à mes contacts"
       data-testid="button-panic"
     >
       <div className="flex flex-col items-center gap-0.5">
@@ -192,19 +193,21 @@ function PanicButton({ className }: { className?: string }) {
 
 export default function EmergencyPanel() {
   return (
-    <div className="fixed bottom-24 right-4 z-50 flex flex-col gap-3">
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-50 flex flex-row gap-2 md:bottom-24 md:right-4 md:flex-col md:gap-3">
       <Link href="/sos/publier">
         <Button
-          className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-orange-600 hover:bg-orange-700 font-bold shadow-2xl hover:shadow-orange-500/50 transition-all duration-300 hover:scale-110 flex flex-col items-center justify-center p-0"
+          className="h-12 w-12 rounded-full bg-orange-600 p-0 font-bold shadow-2xl transition-all duration-300 hover:scale-110 hover:bg-orange-700 hover:shadow-orange-500/50 md:h-20 md:w-20"
           size="lg"
+          aria-label="Signaler une urgence SOS"
+          data-testid="button-emergency-sos"
         >
-          <Ambulance className="w-7 h-7 md:w-8 md:h-8" />
-          <span className="text-xs font-bold mt-1">SOS</span>
+          <Ambulance className="h-5 w-5 md:h-8 md:w-8" />
+          <span className="mt-0.5 text-[9px] font-bold md:mt-1 md:text-xs">SOS</span>
         </Button>
       </Link>
 
       <div className="relative group">
-        <PanicButton className="w-16 h-16 md:w-20 md:h-20 rounded-full shadow-2xl hover:shadow-red-500/50 transition-all duration-300 hover:scale-110 flex flex-col items-center justify-center p-0 text-xs" />
+         <PanicButton className="h-12 w-12 rounded-full p-0 text-[9px] md:h-20 md:w-20 md:text-xs" />
       </div>
     </div>
   );

@@ -112,7 +112,7 @@ export default function ServicesScreen() {
         ]}
         testID="service-link-burkina-pratique"
       >
-        <View style={styles.pratiqueIcon}>
+          <View style={[styles.pratiqueIcon, { backgroundColor: colors.secondary }]}>
           <Feather name="compass" size={21} color={colors.primary} />
         </View>
         <View style={styles.pratiqueCopy}>
@@ -161,15 +161,15 @@ export default function ServicesScreen() {
 }
 
 const styles = StyleSheet.create({
-  pratique: { alignItems: 'center', borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 11, padding: 14 },
-  pratiqueIcon: { alignItems: 'center', backgroundColor: '#f4c430', borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
+  pratique: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 12, minHeight: 76, padding: 15 },
+  pratiqueIcon: { alignItems: 'center', borderRadius: 10, height: 42, justifyContent: 'center', width: 42 },
   pratiqueCopy: { flex: 1 },
-  pratiqueTitle: { fontFamily: 'Inter_700Bold', fontSize: 14 },
-  pratiqueText: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16, marginTop: 3 },
+  pratiqueTitle: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  pratiqueText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, marginTop: 4 },
   filter: { alignItems: 'center', borderRadius: 11, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 11 },
   filterText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
   grid: { gap: 9 },
-  item: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 11, padding: 14 },
-  label: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  note: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17, textAlign: 'center' },
+  item: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 11, minHeight: 56, padding: 14 },
+  label: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  note: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 19, textAlign: 'center' },
 });

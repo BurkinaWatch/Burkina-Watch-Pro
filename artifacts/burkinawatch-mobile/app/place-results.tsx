@@ -426,10 +426,16 @@ export default function MobilePlaceResultsScreen() {
                  {supportsPlaceVerification ? (
                    <View style={styles.validationRow}>
                      <Pressable onPress={() => void requestJson(`/places/${id}/confirm`, { method: 'POST' })} accessibilityRole="button">
-                       <Text style={[styles.validationText, { color: colors.primary }]}>✓ Confirmer</Text>
+                        <View style={styles.validationAction}>
+                          <Feather name="check-circle" size={15} color={colors.primary} />
+                          <Text style={[styles.validationText, { color: colors.primary }]}>Confirmer</Text>
+                        </View>
                      </Pressable>
                      <Pressable onPress={() => void requestJson(`/places/${id}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comment: 'Fermeture ou problème signalé depuis la fiche mobile.' }) })} accessibilityRole="button">
-                       <Text style={[styles.validationText, { color: colors.destructive }]}>⚠ Signaler</Text>
+                        <View style={styles.validationAction}>
+                          <Feather name="flag" size={15} color={colors.destructive} />
+                          <Text style={[styles.validationText, { color: colors.destructive }]}>Signaler</Text>
+                        </View>
                      </Pressable>
                    </View>
                  ) : null}
@@ -448,12 +454,12 @@ export default function MobilePlaceResultsScreen() {
 
 const styles = StyleSheet.create({
   list: { gap: 10 },
-  card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  card: { borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   image: { height: 150, width: '100%' },
-  cardBody: { gap: 8, padding: 13 },
+  cardBody: { gap: 9, padding: 15 },
   titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
-  name: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 15 },
-  detail: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
+  name: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 16, lineHeight: 21 },
+  detail: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
   securityContext: { borderRadius: 12, borderWidth: 1, gap: 8, padding: 10 },
   securityHeading: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   securityTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
@@ -472,12 +478,13 @@ const styles = StyleSheet.create({
   contested: { backgroundColor: '#fee2e2' },
   freshnessText: { color: '#334155', fontFamily: 'Inter_600SemiBold', fontSize: 9 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  action: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 8, paddingVertical: 7 },
-  actionText: { fontFamily: 'Inter_500Medium', fontSize: 10 },
-  protectAction: { alignItems: 'center', borderRadius: 9, flexDirection: 'row', gap: 5, paddingHorizontal: 9, paddingVertical: 8, width: '100%' },
-  protectActionText: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 11, textAlign: 'center' },
+  action: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8 },
+  actionText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
+  protectAction: { alignItems: 'center', borderRadius: 9, flexDirection: 'row', gap: 6, minHeight: 48, paddingHorizontal: 10, paddingVertical: 9, width: '100%' },
+  protectActionText: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 12, textAlign: 'center' },
   validationRow: { borderTopColor: '#e2e8f0', borderTopWidth: 1, flexDirection: 'row', gap: 16, paddingTop: 9 },
-  validationText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  validationAction: { alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: 4 },
+  validationText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   filterNotice: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 10 },
   cacheNotice: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 10 },
   filterText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },

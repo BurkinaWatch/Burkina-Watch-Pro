@@ -56,14 +56,14 @@ export default function ProfilPublic() {
     const totalSignalements = userSignalements.length;
     const points = (validatedCount * 10) + (totalSignalements * 5);
     
-    let badge = { icon: "🟢", label: "Citoyen Actif", color: "bg-green-100 text-green-800 border-green-300" };
+    let badge = { icon: "", label: "Citoyen Actif", color: "bg-green-100 text-green-800 border-green-300" };
     
     if (points >= 200) {
-      badge = { icon: "🔴", label: "Ambassadeur Local", color: "bg-red-100 text-red-800 border-red-300" };
+      badge = { icon: "", label: "Ambassadeur Local", color: "bg-red-100 text-red-800 border-red-300" };
     } else if (points >= 100) {
-      badge = { icon: "🟡", label: "Reporter Fiable", color: "bg-yellow-100 text-yellow-800 border-yellow-300" };
+      badge = { icon: "", label: "Reporter Fiable", color: "bg-yellow-100 text-yellow-800 border-yellow-300" };
     } else if (points >= 50) {
-      badge = { icon: "🔵", label: "Veilleur Régional", color: "bg-blue-100 text-blue-800 border-blue-300" };
+      badge = { icon: "", label: "Veilleur Régional", color: "bg-blue-100 text-blue-800 border-blue-300" };
     }
     
     return { points, badge };

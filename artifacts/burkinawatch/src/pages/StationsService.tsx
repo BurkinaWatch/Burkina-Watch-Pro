@@ -202,12 +202,12 @@ const REGIONS = REGION_NAMES;
 
 const MARQUES = [
   { value: "all", label: "Toutes les marques" },
-  { value: "barka", label: "⛽ Barka Energies (ex-Total)" },
-  { value: "shell", label: "🐚 Shell" },
-  { value: "oryx", label: "🦌 Oryx Energies" },
-  { value: "sonabhy", label: "🏭 SONABHY" },
-  { value: "petrofa", label: "⛽ Petrofa" },
-  { value: "sipe", label: "⛽ SIPE" }
+  { value: "barka", label: "Barka Energies (ex-Total)" },
+  { value: "shell", label: "Shell" },
+  { value: "oryx", label: "Oryx Energies" },
+  { value: "sonabhy", label: "SONABHY" },
+  { value: "petrofa", label: "Petrofa" },
+  { value: "sipe", label: "SIPE" }
 ];
 
 export default function StationsService() {

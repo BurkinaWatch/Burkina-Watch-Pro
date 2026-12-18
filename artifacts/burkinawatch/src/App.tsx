@@ -75,10 +75,15 @@ const Admin = lazy(() => import("@/pages/Admin"));
 
 function PageLoader() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background">
-      <div className="flex flex-col items-center gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4" role="status" aria-label="Chargement de la page">
+      <div className="w-full max-w-4xl space-y-5">
+        <div className="h-12 w-56 animate-pulse rounded-xl bg-muted" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="h-36 animate-pulse rounded-2xl border border-border/60 bg-card" />
+          <div className="h-36 animate-pulse rounded-2xl border border-border/60 bg-card" />
+        </div>
+        <div className="h-48 animate-pulse rounded-2xl border border-border/60 bg-card" />
+        <span className="sr-only">Chargement…</span>
       </div>
     </div>
   );
@@ -213,8 +218,8 @@ function AppContent() {
 
 function AppLoadingState() {
   return (
-    <div className="flex min-h-[60vh] w-full items-center justify-center bg-background p-6">
-      <div className="flex items-center gap-3 rounded-lg border bg-card px-5 py-4 text-sm text-muted-foreground shadow-sm">
+    <div className="flex min-h-[60vh] w-full items-center justify-center bg-background p-6" role="status" aria-label="Chargement de BurkinaWatch">
+      <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card px-5 py-4 text-sm text-muted-foreground shadow-sm">
         <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
         <span>Chargement de BurkinaWatch…</span>
       </div>
@@ -225,8 +230,8 @@ function AppLoadingState() {
 function AppErrorFallback({ error, resetError }: ErrorFallbackProps) {
   return (
     <div className="flex min-h-[60vh] w-full items-center justify-center bg-background p-6">
-      <div className="max-w-md rounded-lg border bg-card p-6 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-foreground">La page n’a pas pu être chargée</h1>
+      <div className="max-w-md rounded-2xl border border-border/80 bg-card p-6 text-center shadow-md">
+        <h1 className="font-display text-xl font-semibold text-foreground">La page n’a pas pu être chargée</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Réessayez. Si le problème persiste, rechargez le site.
         </p>

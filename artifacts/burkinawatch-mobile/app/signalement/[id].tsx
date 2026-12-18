@@ -36,13 +36,13 @@ export default function SignalementDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 19, borderWidth: 1, gap: 18, padding: 18 },
+  card: { borderRadius: 15, borderWidth: 1, gap: 19, padding: 19 },
   heading: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   icon: { alignItems: 'center', borderRadius: 13, height: 44, justifyContent: 'center', width: 44 },
   copy: { flex: 1 },
-  title: { fontFamily: 'Inter_700Bold', fontSize: 19, lineHeight: 24 },
-  meta: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 4 },
-  body: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 22 },
+  title: { fontFamily: 'Inter_700Bold', fontSize: 21, lineHeight: 27 },
+  meta: { fontFamily: 'Inter_400Regular', fontSize: 13, marginTop: 5 },
+  body: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 24 },
   status: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
   statusText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
 });

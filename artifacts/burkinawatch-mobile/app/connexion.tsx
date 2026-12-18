@@ -60,6 +60,7 @@ export default function ConnectionScreen() {
         <>
           <Text style={[styles.label, { color: colors.foreground }]}>Adresse email</Text>
           <TextInput
+            accessibilityLabel="Adresse email"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -70,7 +71,7 @@ export default function ConnectionScreen() {
             style={[styles.input, { backgroundColor: colors.card, borderColor: colors.input, color: colors.foreground }]}
             testID="input-login-email"
           />
-          <Pressable disabled={isSubmitting} onPress={() => void requestCode()} style={[styles.button, { backgroundColor: colors.primary, opacity: isSubmitting ? 0.6 : 1 }]} testID="button-request-code">
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting} onPress={() => void requestCode()} style={[styles.button, { backgroundColor: colors.primary, opacity: isSubmitting ? 0.6 : 1 }]} testID="button-request-code">
             <Feather name="mail" size={18} color={colors.primaryForeground} />
             <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{isSubmitting ? 'Envoi…' : 'Recevoir un code'}</Text>
           </Pressable>
@@ -79,6 +80,7 @@ export default function ConnectionScreen() {
         <>
           <Text style={[styles.label, { color: colors.foreground }]}>Code reçu par email</Text>
           <TextInput
+            accessibilityLabel="Code reçu par email"
             value={code}
             onChangeText={setCode}
             autoCapitalize="none"
@@ -90,7 +92,7 @@ export default function ConnectionScreen() {
             style={[styles.input, { backgroundColor: colors.card, borderColor: colors.input, color: colors.foreground }]}
             testID="input-login-code"
           />
-          <Pressable disabled={isSubmitting} onPress={() => void verifyCode()} style={[styles.button, { backgroundColor: colors.primary, opacity: isSubmitting ? 0.6 : 1 }]} testID="button-verify-code">
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting} onPress={() => void verifyCode()} style={[styles.button, { backgroundColor: colors.primary, opacity: isSubmitting ? 0.6 : 1 }]} testID="button-verify-code">
             <Feather name="check" size={18} color={colors.primaryForeground} />
             <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{isSubmitting ? 'Vérification…' : 'Se connecter'}</Text>
           </Pressable>
@@ -106,13 +108,13 @@ export default function ConnectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', borderRadius: 20, borderWidth: 1, padding: 22 },
+  card: { alignItems: 'center', borderRadius: 16, borderWidth: 1, padding: 23 },
   icon: { alignItems: 'center', borderRadius: 99, height: 54, justifyContent: 'center', width: 54 },
-  title: { fontFamily: 'Inter_700Bold', fontSize: 19, letterSpacing: -0.3, marginTop: 15, textAlign: 'center' },
-  body: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 20, marginTop: 10, textAlign: 'center' },
+  title: { fontFamily: 'Inter_700Bold', fontSize: 20, letterSpacing: -0.4, marginTop: 16, textAlign: 'center' },
+  body: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, marginTop: 10, textAlign: 'center' },
   label: { fontFamily: 'Inter_600SemiBold', fontSize: 13, marginTop: 5 },
-  input: { borderRadius: 11, borderWidth: 1, fontFamily: 'Inter_400Regular', fontSize: 14, minHeight: 48, paddingHorizontal: 13, paddingVertical: 12 },
-  button: { alignItems: 'center', borderRadius: 12, flexDirection: 'row', gap: 9, justifyContent: 'center', paddingVertical: 14 },
+  input: { borderRadius: 10, borderWidth: 1, fontFamily: 'Inter_400Regular', fontSize: 15, minHeight: 52, paddingHorizontal: 14, paddingVertical: 13 },
+  button: { alignItems: 'center', borderRadius: 10, flexDirection: 'row', gap: 9, justifyContent: 'center', minHeight: 52, paddingVertical: 14 },
   buttonText: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   link: { fontFamily: 'Inter_600SemiBold', fontSize: 13, textAlign: 'center' },
   status: { fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18, textAlign: 'center' },

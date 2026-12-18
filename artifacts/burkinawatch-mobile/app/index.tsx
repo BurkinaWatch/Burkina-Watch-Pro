@@ -107,20 +107,20 @@ export default function InterfaceChoiceScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, gap: 26, justifyContent: 'center', paddingHorizontal: 22 },
+  root: { flex: 1, gap: 30, justifyContent: 'center', paddingHorizontal: 22 },
   loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   brand: { alignItems: 'center', gap: 8 },
   logo: { alignItems: 'center', borderRadius: 18, height: 58, justifyContent: 'center', width: 58 },
   brandName: { fontFamily: 'Inter_700Bold', fontSize: 22 },
   kicker: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.2, marginTop: 2 },
   copy: { gap: 9 },
-  title: { fontFamily: 'Inter_700Bold', fontSize: 28, letterSpacing: -0.7, lineHeight: 33, textAlign: 'center' },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  title: { fontFamily: 'Inter_700Bold', fontSize: 29, letterSpacing: -0.9, lineHeight: 35, textAlign: 'center' },
+  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, textAlign: 'center' },
   options: { gap: 12 },
-  option: { alignItems: 'center', borderRadius: 18, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 15 },
+  option: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 13, minHeight: 94, padding: 16 },
   optionIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', width: 44 },
   optionCopy: { flex: 1, gap: 4 },
-  optionTitle: { fontFamily: 'Inter_700Bold', fontSize: 14 },
-  optionDescription: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
-  note: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  optionTitle: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  optionDescription: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+  note: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, textAlign: 'center' },
 });

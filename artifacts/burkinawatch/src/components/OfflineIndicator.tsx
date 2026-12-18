@@ -60,7 +60,16 @@ export function OfflineIndicator() {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2 relative"
+          className="relative min-h-9 gap-2 px-2 sm:px-3"
+          aria-label={
+            !isOnline
+              ? 'Mode hors ligne'
+              : syncStatus.isSyncing
+                ? 'Synchronisation en cours'
+                : syncStatus.pendingCount > 0
+                  ? `${syncStatus.pendingCount} signalement(s) en attente de synchronisation`
+                  : 'Synchronisation terminée'
+          }
           data-testid="button-offline-status"
         >
           {!isOnline ? (

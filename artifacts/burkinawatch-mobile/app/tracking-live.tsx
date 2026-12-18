@@ -224,7 +224,7 @@ export default function TrackingLiveScreen() {
           <Feather name="alert-circle" size={20} color={colors.destructiveForeground} />
           <Text style={[styles.errorText, { color: colors.destructiveForeground }]}>{error}</Text>
           {permission === Location.PermissionStatus.DENIED ? (
-            <Pressable onPress={openSettings} style={styles.settingsButton}>
+          <Pressable onPress={openSettings} style={[styles.settingsButton, { backgroundColor: colors.background }]}>
               <Text style={[styles.settingsButtonText, { color: colors.destructive }]}>{Platform.OS === 'web' ? 'Réessayer' : 'Ouvrir les réglages'}</Text>
             </Pressable>
           ) : null}
@@ -269,12 +269,12 @@ export default function TrackingLiveScreen() {
 }
 
 const styles = StyleSheet.create({
-  intro: { borderRadius: 17, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 16 },
+  intro: { borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 13, padding: 17 },
   icon: { alignItems: 'center', borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
-  introText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
-  notice: { alignItems: 'center', borderRadius: 16, borderWidth: 1, gap: 11, padding: 18 },
+  introText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
+  notice: { alignItems: 'center', borderRadius: 14, borderWidth: 1, gap: 11, padding: 18 },
   noticeText: { fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  secondaryButton: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
+  secondaryButton: { borderRadius: 10, borderWidth: 1, minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10 },
   secondaryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   error: { alignItems: 'center', borderRadius: 14, gap: 10, padding: 15 },
   errorText: { fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18, textAlign: 'center' },
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   positionCopy: { flex: 1 },
   positionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   positionText: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 3 },
-  startButton: { alignItems: 'center', borderRadius: 13, flexDirection: 'row', gap: 9, justifyContent: 'center', paddingVertical: 14 },
-  dangerButton: { alignItems: 'center', borderRadius: 13, flexDirection: 'row', gap: 9, justifyContent: 'center', paddingVertical: 14 },
+  startButton: { alignItems: 'center', borderRadius: 11, flexDirection: 'row', gap: 9, justifyContent: 'center', minHeight: 54, paddingVertical: 14 },
+  dangerButton: { alignItems: 'center', borderRadius: 11, flexDirection: 'row', gap: 9, justifyContent: 'center', minHeight: 54, paddingVertical: 14 },
   buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
 });

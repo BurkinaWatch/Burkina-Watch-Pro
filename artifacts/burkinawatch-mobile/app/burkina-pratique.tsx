@@ -380,7 +380,7 @@ export default function BurkinaPratiqueScreen() {
       onRefresh={refreshFeeds}
     >
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={styles.heroAccent} />
+        <View style={[styles.heroAccent, { backgroundColor: colors.secondary }]} />
         <Text style={[styles.eyebrow, { color: colors.primaryForeground }]}>POUR LA VIE QUOTIDIENNE</Text>
         <Text style={[styles.heroTitle, { color: colors.primaryForeground }]}>Que cherchez-vous ?</Text>
         <Text style={[styles.heroBody, { color: colors.primaryForeground }]}>
@@ -615,13 +615,13 @@ export default function BurkinaPratiqueScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 22, overflow: 'hidden', padding: 22, position: 'relative' },
-  heroAccent: { backgroundColor: '#f4c430', borderRadius: 99, height: 7, left: 0, position: 'absolute', top: 0, width: 74 },
-  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.2, opacity: 0.8 },
-  heroTitle: { fontFamily: 'Inter_700Bold', fontSize: 28, letterSpacing: -0.7, marginTop: 9 },
+  hero: { borderRadius: 18, overflow: 'hidden', padding: 23, position: 'relative' },
+  heroAccent: { borderRadius: 99, height: 7, left: 0, position: 'absolute', top: 0, width: 74 },
+  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.35, opacity: 0.86 },
+  heroTitle: { fontFamily: 'Inter_700Bold', fontSize: 29, letterSpacing: -0.9, marginTop: 10 },
   heroBody: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, marginTop: 9, maxWidth: 320, opacity: 0.88 },
-  searchBox: { alignItems: 'center', borderRadius: 15, borderWidth: 1, flexDirection: 'row', gap: 10, minHeight: 56, paddingHorizontal: 15 },
-  input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 13, minHeight: 54 },
+  searchBox: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 11, minHeight: 58, paddingHorizontal: 15 },
+  input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 14, minHeight: 56 },
   recentRow: { gap: 7 },
   recentLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase' },
   recentPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -636,23 +636,23 @@ const styles = StyleSheet.create({
   filterPill: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 6 },
   filterText: { fontFamily: 'Inter_500Medium', fontSize: 10 },
   intentNote: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
-  intentButton: { alignItems: 'center', borderRadius: 11, flexDirection: 'row', gap: 7, justifyContent: 'center', paddingVertical: 11 },
-  intentButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  intentButton: { alignItems: 'center', borderRadius: 10, flexDirection: 'row', gap: 7, justifyContent: 'center', minHeight: 48, paddingVertical: 11 },
+  intentButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   noResult: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, paddingHorizontal: 4 },
   quickGrid: { gap: 9 },
-  quickLink: { alignItems: 'center', borderRadius: 15, borderWidth: 1, flexDirection: 'row', gap: 11, minHeight: 68, padding: 12 },
+  quickLink: { alignItems: 'center', borderRadius: 13, borderWidth: 1, flexDirection: 'row', gap: 11, minHeight: 72, padding: 14 },
   iconWrap: { alignItems: 'center', borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
   linkCopy: { flex: 1 },
-  quickLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  linkDescription: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16, marginTop: 2 },
-  around: { alignItems: 'center', borderRadius: 18, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 15 },
+  quickLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  linkDescription: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 3 },
+  around: { alignItems: 'center', borderRadius: 15, borderWidth: 1, flexDirection: 'row', gap: 12, minHeight: 76, padding: 15 },
   aroundIcon: { alignItems: 'center', borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
   aroundCopy: { flex: 1 },
   aroundTitle: { fontFamily: 'Inter_700Bold', fontSize: 15 },
   aroundBody: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17, marginTop: 3 },
   categories: { gap: 8 },
   feedSection: { gap: 9 },
-  feedCard: { borderRadius: 15, borderWidth: 1, gap: 7, padding: 13 },
+  feedCard: { borderRadius: 13, borderWidth: 1, gap: 8, padding: 15 },
   feedTitleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
   feedTitle: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 19 },
   feedBadge: { fontFamily: 'Inter_600SemiBold', fontSize: 10, textAlign: 'right' },
@@ -664,13 +664,13 @@ const styles = StyleSheet.create({
   confirmationActions: { borderTopWidth: 1, gap: 8, marginTop: 5, paddingTop: 9 },
   confirmationState: { fontFamily: 'Inter_500Medium', fontSize: 10, lineHeight: 15 },
   confirmationButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  confirmationButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexGrow: 1, flexDirection: 'row', gap: 5, justifyContent: 'center', minHeight: 35, minWidth: 90, paddingHorizontal: 8 },
-  confirmationButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
+  confirmationButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexGrow: 1, flexDirection: 'row', gap: 5, justifyContent: 'center', minHeight: 44, minWidth: 90, paddingHorizontal: 8 },
+  confirmationButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   confirmationHint: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
   confirmationLoginRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   confirmationLoginCopy: { flex: 1, minWidth: 190 },
-  confirmationLoginButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 10, paddingVertical: 8 },
+  confirmationLoginButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 5, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8 },
   confirmationLoginText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  category: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 10, minHeight: 54, paddingHorizontal: 11 },
-  categoryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  category: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 10, minHeight: 56, paddingHorizontal: 12 },
+  categoryLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 });

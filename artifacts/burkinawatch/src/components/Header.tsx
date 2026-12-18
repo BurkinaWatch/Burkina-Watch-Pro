@@ -75,13 +75,13 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
   return (
     <>
       <HamburgerMenu open={menuOpen} onOpenChange={setMenuOpen} />
-      <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 shadow-sm shadow-foreground/[0.03] backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="mx-auto flex min-h-16 items-center justify-between gap-3 px-3 sm:px-4 md:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 shadow-[0_1px_8px_hsl(150_20%_20%_/_0.04)] backdrop-blur supports-[backdrop-filter]:bg-background/90">
+        <div className="mx-auto flex min-h-[4.25rem] max-w-[1440px] items-center justify-between gap-2 px-2 sm:gap-3 sm:px-5 md:px-7">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Button
               size="sm"
               onClick={() => setMenuOpen(true)}
-              className="group relative shrink-0 border border-secondary/70 bg-primary text-primary-foreground shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.97]"
+              className="group relative min-h-10 shrink-0 border border-secondary/50 bg-primary text-primary-foreground shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.98]"
               data-testid="button-hamburger-menu"
               aria-label="Ouvrir le menu"
               title="Ouvrir le menu"
@@ -94,7 +94,7 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
                 aria-label={t("header.title")}
                 className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <BurkinaWatchLogo size={40} />
+                <BurkinaWatchLogo size={36} />
                 <div className="flex flex-col min-w-0">
                   <h1 className="max-w-[7.5rem] truncate whitespace-nowrap font-display text-sm font-extrabold tracking-tight text-destructive sm:max-w-none sm:text-base md:text-xl">{t("header.title")}</h1>
                   <p className="hidden truncate text-[10px] font-semibold leading-tight sm:block sm:text-xs md:text-sm">
@@ -109,7 +109,7 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
             </Link>
           </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-0 sm:gap-2">
           <OfflineIndicator />
           {isAuthenticated ? (
             <>
@@ -132,15 +132,16 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
                   variant="ghost"
                   size="icon"
                   data-testid="button-notifications"
-                  className="relative rounded-full"
+                  className="relative h-9 w-9 rounded-full p-0 sm:h-10 sm:w-10"
                   onClick={handleNotificationClick}
+                  aria-label="Ouvrir les notifications"
                 >
                   <Bell className="w-5 h-5" />
                   <UnreadBadge />
                 </Button>
               )}
               <Link href="/profil">
-                <Button variant="ghost" size="icon" data-testid="button-profile-link">
+                <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10" data-testid="button-profile-link" aria-label="Ouvrir mon profil">
                   <Avatar className="w-8 h-8">
                     <AvatarImage src={user?.profileImageUrl || ""} style={{ objectFit: "cover" }} />
                     <AvatarFallback className="text-xs">{getInitials()}</AvatarFallback>
@@ -165,8 +166,10 @@ export default function Header({ onMenuClick, showNotifications = true, showLogo
           <Button
             variant="ghost"
             size="icon"
+            className="h-9 w-9 sm:h-10 sm:w-10"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             data-testid="button-theme-toggle"
+            aria-label={theme === "dark" ? "Passer au mode clair" : "Passer au mode sombre"}
             title={theme === "dark" ? "Passer au mode clair" : "Passer au mode sombre"}
           >
             {theme === "dark" ? (
