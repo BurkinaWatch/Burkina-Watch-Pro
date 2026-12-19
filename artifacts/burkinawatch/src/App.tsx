@@ -72,6 +72,7 @@ const LieuxDeCulte = lazy(() => import("@/pages/LieuxDeCulte"));
 const BurkinaPratique = lazy(() => import("@/pages/BurkinaPratique"));
 const PublierOffre = lazy(() => import("@/pages/PublierOffre"));
 const Admin = lazy(() => import("@/pages/Admin"));
+const AjouterEtablissement = lazy(() => import("@/pages/AjouterEtablissement"));
 
 function PageLoader() {
   return (
@@ -98,6 +99,7 @@ function Router() {
         <Route path="/fil-actualite" component={Feed} />
         <Route path="/signalement/:id" component={SignalementDetail} />
         <Route path="/carte" component={Carte} />
+        <Route path="/ajouter-etablissement">{() => <AuthGuard><AjouterEtablissement /></AuthGuard>}</Route>
         <Route path="/publier" component={Publier} />
         <Route path="/sos" component={SOS} />
         <Route path="/sos/publier" component={SOSPublier} />

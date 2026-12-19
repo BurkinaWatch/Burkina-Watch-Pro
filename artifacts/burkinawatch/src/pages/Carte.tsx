@@ -4,14 +4,28 @@ import BottomNav from "@/components/BottomNav";
 import EmergencyPanel from "@/components/EmergencyPanel";
 import GoogleMap from "@/components/GoogleMap";
 import FilterChips from "@/components/FilterChips";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import type { Categorie, Signalement } from "@shared/schema";
+import {
+  getGetCommunityPlacesForMapQueryKey,
+  useGetCommunityPlacesForMap,
+  type GetCommunityPlacesForMapParams,
+  type CommunityPlaceMapItem,
+} from "@workspace/api-client-react";
+import type { MapBounds, PlaceMapMarker } from "@/components/GoogleMap";
+
+const INITIAL_MAP_BOUNDS: GetCommunityPlacesForMapParams = {
+  south: 9.41,
+  west: -5.523,
+  north: 15.086,
+  east: 2.407,
+};
 
 export default function Carte() {
   const [filter, setFilter] = useState<Categorie | "tous">("tous");
-  const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null);
+  const [mapBounds, setMapBounds] = useState<GetCommunityPlacesForMapParams | null>(null);
 
   // Récupérer les paramètres URL pour centrer la carte
   const urlParams = new URLSearchParams(window.location.search);
@@ -27,6 +41,43 @@ export default function Carte() {
     gcTime: 5 * 60 * 1000,
     refetchInterval: 60 * 1000,
   });
+
+  const queryBounds = mapBounds ?? INITIAL_MAP_BOUNDS;
+  const { data: communityPlaces = [] } = useGetCommunityPlacesForMap(queryBounds, {
+    query: {
+      enabled: mapBounds !== null,
+      queryKey: getGetCommunityPlacesForMapQueryKey(queryBounds),
+      staleTime: 30_000,
+    },
+  });
+
+  const handleMapBoundsChange = useCallback((bounds: MapBounds) => {
+    const roundedBounds = Object.fromEntries(
+      Object.entries(bounds).map(([key, value]) => [key, Number(value.toFixed(3))]),
+    ) as GetCommunityPlacesForMapParams;
+    setMapBounds((current) => (
+      current &&
+      current.south === roundedBounds.south &&
+      current.west === roundedBounds.west &&
+      current.north === roundedBounds.north &&
+      current.east === roundedBounds.east
+        ? current
+        : roundedBounds
+    ));
+  }, []);
+
+  const placeMarkers = useMemo<PlaceMapMarker[]>(
+    () => communityPlaces.map((place: CommunityPlaceMapItem) => ({
+      id: place.id,
+      lat: place.lat,
+      lng: place.lng,
+      title: place.title,
+      address: place.address || undefined,
+      placeType: place.placeType,
+      source: place.source,
+    })),
+    [communityPlaces],
+  );
 
   const markers = signalements?.map(s => ({
     id: s.id,
@@ -68,6 +119,8 @@ export default function Carte() {
       <div className="relative h-[calc(100vh-4rem-4rem)] md:h-[calc(100vh-4rem)]">
         <GoogleMap
           markers={filteredMarkers}
+          placeMarkers={placeMarkers}
+          onMapBoundsChange={handleMapBoundsChange}
           className="h-full"
           highlightMarkerId={highlightId}
           centerLat={targetLat ? parseFloat(targetLat) : null}

@@ -33,6 +33,7 @@ export default function HamburgerMenu({ open, onOpenChange }: HamburgerMenuProps
   const mainMenuItems = [
     { href: "/", icon: Home, label: t("nav.home"), color: "text-primary" },
     { href: "/burkina-pratique", icon: Compass, label: "Burkina Pratique", color: "text-amber-600 dark:text-amber-400" },
+    { href: "/ajouter-etablissement", icon: Store, label: "Ajouter un établissement", color: "text-emerald-600 dark:text-emerald-400" },
     { href: "/carte", icon: MapPin, label: t("nav.map"), color: "text-green-600 dark:text-green-500" },
     { href: "/feed", icon: FileText, label: t("nav.feed"), color: "text-blue-600 dark:text-blue-500" },
     { href: "/sos", icon: AlertCircle, label: t("nav.sos"), color: "text-red-600 dark:text-red-500" },

@@ -20,7 +20,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CommunityPlaceDuplicate,
+  CommunityPlaceMapItem,
+  CommunityPlaceModerationInput,
+  CommunityPlaceSubmission,
+  CommunityPlaceSubmissionInput,
+  FindCommunityPlaceDuplicatesParams,
+  GetCommunityPlacesForMapParams,
   HealthStatus,
+  ListCommunityPlaceSubmissionsForModerationParams,
   MobileSessionsResponse,
   PracticalConfirmationRequest,
   PracticalConfirmationSummary,
@@ -349,5 +357,549 @@ export const useRecordPracticalConfirmation = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getRecordPracticalConfirmationMutationOptions(options));
+    }
+
+export const getCreateCommunityPlaceSubmissionUrl = () => {
+
+
+
+
+  return `/api/community-places`
+}
+
+/**
+ * @summary Submit a user-proposed establishment for moderation
+ */
+export const createCommunityPlaceSubmission = async (communityPlaceSubmissionInput: CommunityPlaceSubmissionInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceSubmission> => {
+
+  return customFetch<CommunityPlaceSubmission>(getCreateCommunityPlaceSubmissionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(communityPlaceSubmissionInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCommunityPlaceSubmissionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityPlaceSubmission>>, TError,{data: BodyType<CommunityPlaceSubmissionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCommunityPlaceSubmission>>, TError,{data: BodyType<CommunityPlaceSubmissionInput>}, TContext> => {
+
+const mutationKey = ['createCommunityPlaceSubmission'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCommunityPlaceSubmission>>, {data: BodyType<CommunityPlaceSubmissionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCommunityPlaceSubmission(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCommunityPlaceSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof createCommunityPlaceSubmission>>>
+    export type CreateCommunityPlaceSubmissionMutationBody = BodyType<CommunityPlaceSubmissionInput>
+    export type CreateCommunityPlaceSubmissionMutationError = ErrorType<void>
+
+    /**
+ * @summary Submit a user-proposed establishment for moderation
+ */
+export const useCreateCommunityPlaceSubmission = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityPlaceSubmission>>, TError,{data: BodyType<CommunityPlaceSubmissionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCommunityPlaceSubmission>>,
+        TError,
+        {data: BodyType<CommunityPlaceSubmissionInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCommunityPlaceSubmissionMutationOptions(options));
+    }
+
+export const getGetMyCommunityPlaceSubmissionsUrl = () => {
+
+
+
+
+  return `/api/community-places/mine`
+}
+
+/**
+ * @summary List the authenticated user's establishment proposals
+ */
+export const getMyCommunityPlaceSubmissions = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceSubmission[]> => {
+
+  return customFetch<CommunityPlaceSubmission[]>(getGetMyCommunityPlaceSubmissionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCommunityPlaceSubmissionsQueryKey = () => {
+    return [
+    `/api/community-places/mine`
+    ] as const;
+    }
+
+
+export const getGetMyCommunityPlaceSubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCommunityPlaceSubmissionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>> = ({ signal }) => getMyCommunityPlaceSubmissions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyCommunityPlaceSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>>
+export type GetMyCommunityPlaceSubmissionsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List the authenticated user's establishment proposals
+ */
+
+export function useGetMyCommunityPlaceSubmissions<TData = Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityPlaceSubmissions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyCommunityPlaceSubmissionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateCommunityPlaceSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/community-places/${id}`
+}
+
+/**
+ * @summary Update an establishment proposal that is awaiting review
+ */
+export const updateCommunityPlaceSubmission = async (id: string,
+    communityPlaceSubmissionInput: CommunityPlaceSubmissionInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceSubmission> => {
+
+  return customFetch<CommunityPlaceSubmission>(getUpdateCommunityPlaceSubmissionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(communityPlaceSubmissionInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateCommunityPlaceSubmissionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceSubmissionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceSubmissionInput>}, TContext> => {
+
+const mutationKey = ['updateCommunityPlaceSubmission'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>, {id: string;data: BodyType<CommunityPlaceSubmissionInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCommunityPlaceSubmission(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCommunityPlaceSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>>
+    export type UpdateCommunityPlaceSubmissionMutationBody = BodyType<CommunityPlaceSubmissionInput>
+    export type UpdateCommunityPlaceSubmissionMutationError = ErrorType<void>
+
+    /**
+ * @summary Update an establishment proposal that is awaiting review
+ */
+export const useUpdateCommunityPlaceSubmission = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceSubmissionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCommunityPlaceSubmission>>,
+        TError,
+        {id: string;data: BodyType<CommunityPlaceSubmissionInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateCommunityPlaceSubmissionMutationOptions(options));
+    }
+
+export const getFindCommunityPlaceDuplicatesUrl = (params: FindCommunityPlaceDuplicatesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/community-places/duplicates?${stringifiedParams}` : `/api/community-places/duplicates`
+}
+
+/**
+ * @summary Find similar published places before submission
+ */
+export const findCommunityPlaceDuplicates = async (params: FindCommunityPlaceDuplicatesParams, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceDuplicate[]> => {
+
+  return customFetch<CommunityPlaceDuplicate[]>(getFindCommunityPlaceDuplicatesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFindCommunityPlaceDuplicatesQueryKey = (params?: FindCommunityPlaceDuplicatesParams,) => {
+    return [
+    `/api/community-places/duplicates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFindCommunityPlaceDuplicatesQueryOptions = <TData = Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>, TError = ErrorType<void>>(params: FindCommunityPlaceDuplicatesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFindCommunityPlaceDuplicatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>> = ({ signal }) => findCommunityPlaceDuplicates(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type FindCommunityPlaceDuplicatesQueryResult = NonNullable<Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>>
+export type FindCommunityPlaceDuplicatesQueryError = ErrorType<void>
+
+
+/**
+ * @summary Find similar published places before submission
+ */
+
+export function useFindCommunityPlaceDuplicates<TData = Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>, TError = ErrorType<void>>(
+ params: FindCommunityPlaceDuplicatesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof findCommunityPlaceDuplicates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getFindCommunityPlaceDuplicatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCommunityPlacesForMapUrl = (params: GetCommunityPlacesForMapParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/community-places/map?${stringifiedParams}` : `/api/community-places/map`
+}
+
+/**
+ * @summary Get published community places inside map bounds
+ */
+export const getCommunityPlacesForMap = async (params: GetCommunityPlacesForMapParams, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceMapItem[]> => {
+
+  return customFetch<CommunityPlaceMapItem[]>(getGetCommunityPlacesForMapUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCommunityPlacesForMapQueryKey = (params?: GetCommunityPlacesForMapParams,) => {
+    return [
+    `/api/community-places/map`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCommunityPlacesForMapQueryOptions = <TData = Awaited<ReturnType<typeof getCommunityPlacesForMap>>, TError = ErrorType<void>>(params: GetCommunityPlacesForMapParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCommunityPlacesForMap>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCommunityPlacesForMapQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommunityPlacesForMap>>> = ({ signal }) => getCommunityPlacesForMap(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCommunityPlacesForMap>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCommunityPlacesForMapQueryResult = NonNullable<Awaited<ReturnType<typeof getCommunityPlacesForMap>>>
+export type GetCommunityPlacesForMapQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get published community places inside map bounds
+ */
+
+export function useGetCommunityPlacesForMap<TData = Awaited<ReturnType<typeof getCommunityPlacesForMap>>, TError = ErrorType<void>>(
+ params: GetCommunityPlacesForMapParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCommunityPlacesForMap>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCommunityPlacesForMapQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCommunityPlaceSubmissionsForModerationUrl = (params?: ListCommunityPlaceSubmissionsForModerationParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/community-places?${stringifiedParams}` : `/api/admin/community-places`
+}
+
+/**
+ * @summary List establishment proposals for administrators
+ */
+export const listCommunityPlaceSubmissionsForModeration = async (params?: ListCommunityPlaceSubmissionsForModerationParams, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceSubmission[]> => {
+
+  return customFetch<CommunityPlaceSubmission[]>(getListCommunityPlaceSubmissionsForModerationUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCommunityPlaceSubmissionsForModerationQueryKey = (params?: ListCommunityPlaceSubmissionsForModerationParams,) => {
+    return [
+    `/api/admin/community-places`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCommunityPlaceSubmissionsForModerationQueryOptions = <TData = Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>, TError = ErrorType<void>>(params?: ListCommunityPlaceSubmissionsForModerationParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCommunityPlaceSubmissionsForModerationQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>> = ({ signal }) => listCommunityPlaceSubmissionsForModeration(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCommunityPlaceSubmissionsForModerationQueryResult = NonNullable<Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>>
+export type ListCommunityPlaceSubmissionsForModerationQueryError = ErrorType<void>
+
+
+/**
+ * @summary List establishment proposals for administrators
+ */
+
+export function useListCommunityPlaceSubmissionsForModeration<TData = Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>, TError = ErrorType<void>>(
+ params?: ListCommunityPlaceSubmissionsForModerationParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCommunityPlaceSubmissionsForModeration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCommunityPlaceSubmissionsForModerationQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getModerateCommunityPlaceSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/community-places/${id}`
+}
+
+/**
+ * @summary Approve, reject, or request more information for a proposal
+ */
+export const moderateCommunityPlaceSubmission = async (id: string,
+    communityPlaceModerationInput: CommunityPlaceModerationInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityPlaceSubmission> => {
+
+  return customFetch<CommunityPlaceSubmission>(getModerateCommunityPlaceSubmissionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(communityPlaceModerationInput)
+  }
+);}
+
+
+
+
+
+export const getModerateCommunityPlaceSubmissionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceModerationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceModerationInput>}, TContext> => {
+
+const mutationKey = ['moderateCommunityPlaceSubmission'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>, {id: string;data: BodyType<CommunityPlaceModerationInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  moderateCommunityPlaceSubmission(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModerateCommunityPlaceSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>>
+    export type ModerateCommunityPlaceSubmissionMutationBody = BodyType<CommunityPlaceModerationInput>
+    export type ModerateCommunityPlaceSubmissionMutationError = ErrorType<void>
+
+    /**
+ * @summary Approve, reject, or request more information for a proposal
+ */
+export const useModerateCommunityPlaceSubmission = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>, TError,{id: string;data: BodyType<CommunityPlaceModerationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof moderateCommunityPlaceSubmission>>,
+        TError,
+        {id: string;data: BodyType<CommunityPlaceModerationInput>},
+        TContext
+      > => {
+      return useMutation(getModerateCommunityPlaceSubmissionMutationOptions(options));
     }
 

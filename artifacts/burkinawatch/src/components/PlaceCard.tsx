@@ -41,6 +41,13 @@ const PLACE_TYPE_LABELS: Record<string, string> = {
   fuel: "Station-service",
   marketplace: "Marché",
   shop: "Boutique",
+  hotel: "Hôtel",
+  bank: "Banque",
+  hospital: "Établissement de santé",
+  clinic: "Clinique",
+  university: "Université",
+  professional_service: "Entreprise ou service",
+  other: "Autre établissement",
 };
 
 const PLACE_TYPE_COLORS: Record<string, string> = {
@@ -84,8 +91,10 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
 
   const imageUrl = place.imageUrl || tags.photoUrl || tags.image || tags.photo || tags["image:url"] || null;
   const website = place.website || tags.website || tags["contact:website"] || tags.sourceUrl || null;
-  const email = tags.email || tags["contact:email"] || null;
+  const email = place.email || tags.email || tags["contact:email"] || null;
   const phone = place.telephone || tags.phone || tags["contact:phone"] || tags["phone:mobile"] || null;
+  const whatsappPhone = tags.whatsapp || phone;
+  const facebookUrl = tags.facebookUrl || tags.facebook || tags["contact:facebook"] || null;
   const openingHours = place.horaires || tags.opening_hours || tags["service_times"] || null;
   const brand = tags.brand || tags.operator || null;
   const freshness = getPlaceFreshness(place);
@@ -112,7 +121,7 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
   const pendingContributionCount =
     (place.placeContributionSummary?.pending || 0) + (place.placeContributionSummary?.needsInfo || 0);
 
-  const cleanPhone = phone ? String(phone).replace(/[^\d+]/g, "") : null;
+  const cleanPhone = whatsappPhone ? String(whatsappPhone).replace(/[^\d+]/g, "") : null;
 
   const openLocation = () => {
     const url = `https://www.google.com/maps?q=${place.latitude},${place.longitude}`;
@@ -203,6 +212,9 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
         {description && (
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{description}</p>
         )}
+        {tags.practicalInfo && (
+          <p className="text-xs text-muted-foreground">{String(tags.practicalInfo)}</p>
+        )}
         <div className="mt-2">
           <SourceBadge 
             source={sourceName}
@@ -212,6 +224,11 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
             reports={place.reports}
             size="sm"
           />
+          {typeof tags.provenance === "string" && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Origine : {tags.provenance}
+            </p>
+          )}
         </div>
         <div className={`mt-2 rounded-md border px-2.5 py-1.5 text-xs ${getFreshnessClasses(freshness.tone)}`}>
           <div className="flex items-center gap-1.5 font-medium">
@@ -353,6 +370,18 @@ export function PlaceCard({ place, showPracticalContext = true }: PlaceCardProps
           >
             <MessageCircle className="w-4 h-4 flex-shrink-0" />
             WhatsApp
+          </a>
+        )}
+
+        {facebookUrl && /^https:\/\//i.test(String(facebookUrl)) && (
+          <a
+            href={String(facebookUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 text-sm text-primary hover:underline"
+          >
+            <ExternalLink className="w-4 h-4 flex-shrink-0" />
+            Page Facebook
           </a>
         )}
         

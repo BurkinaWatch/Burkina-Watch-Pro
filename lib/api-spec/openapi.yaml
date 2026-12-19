@@ -84,6 +84,221 @@ paths:
           description: Authentication required
         "404":
           description: Offer or signal not found
+  /community-places:
+    post:
+      operationId: createCommunityPlaceSubmission
+      tags: [places]
+      summary: Submit a user-proposed establishment for moderation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommunityPlaceSubmissionInput"
+      responses:
+        "201":
+          description: The proposed establishment is waiting for moderation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPlaceSubmission"
+        "400":
+          description: Invalid establishment information
+        "401":
+          description: Authentication required
+        "429":
+          description: Contribution limit reached
+        "409":
+          description: A matching place already exists
+  /community-places/mine:
+    get:
+      operationId: getMyCommunityPlaceSubmissions
+      tags: [places]
+      summary: List the authenticated user's establishment proposals
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The user's recent proposals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityPlaceSubmission"
+        "401":
+          description: Authentication required
+  /community-places/{id}:
+    patch:
+      operationId: updateCommunityPlaceSubmission
+      tags: [places]
+      summary: Update an establishment proposal that is awaiting review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommunityPlaceSubmissionInput"
+      responses:
+        "200":
+          description: Updated proposal awaiting review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPlaceSubmission"
+        "400":
+          description: Invalid proposal
+        "401":
+          description: Authentication required
+        "403":
+          description: Proposal does not belong to the user
+        "404":
+          description: Proposal not found
+        "409":
+          description: Proposal is no longer editable
+  /community-places/duplicates:
+    get:
+      operationId: findCommunityPlaceDuplicates
+      tags: [places]
+      summary: Find similar published places before submission
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 160 }
+        - name: placeType
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - name: ville
+          in: query
+          required: false
+          schema: { type: string, maxLength: 120 }
+        - name: telephone
+          in: query
+          required: false
+          schema: { type: string, maxLength: 40 }
+        - name: latitude
+          in: query
+          required: false
+          schema: { type: number, minimum: 9.4, maximum: 15.1 }
+        - name: longitude
+          in: query
+          required: false
+          schema: { type: number, minimum: -5.5, maximum: 2.4 }
+      responses:
+        "200":
+          description: Similar published places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityPlaceDuplicate"
+        "400":
+          description: Invalid duplicate search
+  /community-places/map:
+    get:
+      operationId: getCommunityPlacesForMap
+      tags: [places]
+      summary: Get published community places inside map bounds
+      parameters:
+        - name: south
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: west
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180 }
+        - name: north
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: east
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        "200":
+          description: Community places in the requested map area
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityPlaceMapItem"
+        "400":
+          description: Invalid map bounds
+  /admin/community-places:
+    get:
+      operationId: listCommunityPlaceSubmissionsForModeration
+      tags: [places]
+      summary: List establishment proposals for administrators
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, NEEDS_INFO, REJECTED, PUBLISHED, ALL]
+      responses:
+        "200":
+          description: Establishment proposals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityPlaceSubmission"
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+  /admin/community-places/{id}:
+    patch:
+      operationId: moderateCommunityPlaceSubmission
+      tags: [places]
+      summary: Approve, reject, or request more information for a proposal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommunityPlaceModerationInput"
+      responses:
+        "200":
+          description: Moderation decision was recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPlaceSubmission"
+        "400":
+          description: Invalid decision or missing map coordinates
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+        "404":
+          description: Proposal not found
 components:
   securitySchemes:
     bearerAuth:
@@ -178,4 +393,96 @@ components:
         - contest
         - currentAction
         - state
+    CommunityPlaceSubmissionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        isOwner: { type: boolean }
+        placeType:
+          type: string
+          enum: [shop, restaurant, pharmacy, fuel, marketplace, hotel, bank, hospital, clinic, university, college, cinema, place_of_worship, bus_station, cemetery, mobile_phone, beauty, professional_service, other]
+        name: { type: string, minLength: 2, maxLength: 160 }
+        description: { type: string, maxLength: 2000 }
+        address: { type: string, maxLength: 300 }
+        ville: { type: string, maxLength: 120 }
+        quartier: { type: string, maxLength: 120 }
+        region: { type: string, maxLength: 120 }
+        latitude: { type: ["number", "null"], minimum: 9.4, maximum: 15.1 }
+        longitude: { type: ["number", "null"], minimum: -5.5, maximum: 2.4 }
+        telephone: { type: string, maxLength: 40 }
+        whatsapp: { type: string, maxLength: 40 }
+        facebookUrl: { type: string, format: uri, maxLength: 500 }
+        website: { type: string, format: uri, maxLength: 500 }
+        email: { type: string, format: email, maxLength: 254 }
+        imageUrl: { type: string, format: uri, maxLength: 2000 }
+        horaires: { type: string, maxLength: 500 }
+        services: { type: string, maxLength: 1000 }
+        practicalInfo: { type: string, maxLength: 1000 }
+      required: [placeType, name]
+    CommunityPlaceSubmission:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        userId: { type: ["string", "null"] }
+        isOwner: { type: boolean }
+        placeType: { type: string }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        ville: { type: ["string", "null"] }
+        quartier: { type: ["string", "null"] }
+        region: { type: ["string", "null"] }
+        latitude: { type: ["string", "null"] }
+        longitude: { type: ["string", "null"] }
+        telephone: { type: ["string", "null"] }
+        whatsapp: { type: ["string", "null"] }
+        facebookUrl: { type: ["string", "null"] }
+        website: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        imageUrl: { type: ["string", "null"] }
+        horaires: { type: ["string", "null"] }
+        services: { type: ["string", "null"] }
+        practicalInfo: { type: ["string", "null"] }
+        status: { type: string, enum: [PENDING, NEEDS_INFO, REJECTED, PUBLISHED] }
+        reviewNote: { type: ["string", "null"] }
+        reviewedBy: { type: ["string", "null"] }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        publishedPlaceId: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, isOwner, placeType, name, status, createdAt, updatedAt]
+    CommunityPlaceModerationInput:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [NEEDS_INFO, REJECTED, PUBLISHED] }
+        reviewNote: { type: ["string", "null"], maxLength: 1000 }
+      required: [status]
+    CommunityPlaceDuplicate:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        placeType: { type: string }
+        address: { type: ["string", "null"] }
+        quartier: { type: ["string", "null"] }
+        ville: { type: ["string", "null"] }
+        latitude: { type: string }
+        longitude: { type: string }
+        source: { type: string }
+      required: [id, name, placeType, latitude, longitude, source]
+    CommunityPlaceMapItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        title: { type: string }
+        placeType: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        address: { type: ["string", "null"] }
+        source: { type: string }
+      required: [id, title, placeType, lat, lng, source]
 

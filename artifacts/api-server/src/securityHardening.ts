@@ -33,6 +33,14 @@ export const signalementMutationLimiter = rateLimit({
   message: { message: "Limite de publication atteinte. Veuillez patienter avant de publier à nouveau." }
 });
 
+export const communityPlaceSubmissionLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Limite de propositions atteinte. Réessayez dans une heure." },
+});
+
 export const accountDeletionRequestLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
   max: 3,

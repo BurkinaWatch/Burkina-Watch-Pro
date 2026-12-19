@@ -73,6 +73,7 @@ import { moderateContent, logModerationAction } from "../contentModeration";
 import {
   accountDeletionRequestLimiter,
   signalementMutationLimiter,
+  communityPlaceSubmissionLimiter,
   placeExperienceMutationLimiter,
   placeExperienceReadLimiter,
   surveillanceConnectionTestLimiter,
@@ -121,6 +122,7 @@ import { fetchEvents, clearEventsCache } from "../eventsService";
 import { overpassService } from "../overpassService";
 import { fetchPublicPracticalSources } from "../publicPracticalSources";
 import { registerPracticalOfferRoutes } from "./practicalOfferRoutes";
+import { registerCommunityPlaceRoutes } from "./communityPlaces";
 import {
   buildFacebookAuthorizeUrl,
   clearFacebookPostsCache,
@@ -935,6 +937,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const videoGateway = createVideoGateway(videoGatewayConfig);
   app.get("/api/auth/csrf", issueCsrfToken);
   app.use(csrfProtection);
+  registerCommunityPlaceRoutes(app, {
+    isAuthenticated,
+    requireAdmin,
+    submissionLimiter: communityPlaceSubmissionLimiter,
+  });
 
   // ----------------------------------------
   // ROUTES D'AUTHENTIFICATION HYBRIDE (OTP Email + SMS)

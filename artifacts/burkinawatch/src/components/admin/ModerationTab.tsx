@@ -35,6 +35,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import CommunityPlaceSubmissions from "./CommunityPlaceSubmissions";
 import {
   adminFetch,
   type AdminOfferItem,
@@ -170,6 +171,8 @@ export default function ModerationTab() {
 
   return (
     <div className="space-y-6">
+      <CommunityPlaceSubmissions />
+
       <div className="flex justify-end">
         <Button
           variant="outline"

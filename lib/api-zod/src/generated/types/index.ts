@@ -6,7 +6,19 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './communityPlaceDuplicate';
+export * from './communityPlaceMapItem';
+export * from './communityPlaceModerationInput';
+export * from './communityPlaceModerationInputStatus';
+export * from './communityPlaceSubmission';
+export * from './communityPlaceSubmissionInput';
+export * from './communityPlaceSubmissionInputPlaceType';
+export * from './communityPlaceSubmissionStatus';
+export * from './findCommunityPlaceDuplicatesParams';
+export * from './getCommunityPlacesForMapParams';
 export * from './healthStatus';
+export * from './listCommunityPlaceSubmissionsForModerationParams';
+export * from './listCommunityPlaceSubmissionsForModerationStatus';
 export * from './mobileSession';
 export * from './mobileSessionsResponse';
 export * from './practicalConfirmationRequest';

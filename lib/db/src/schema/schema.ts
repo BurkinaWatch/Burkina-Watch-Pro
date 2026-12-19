@@ -986,6 +986,7 @@ export const places = pgTable("places", {
   regionIdx: index("places_region_idx").on(table.region),
   verificationStatusIdx: index("places_verification_status_idx").on(table.verificationStatus),
   sourceIdx: index("places_source_idx").on(table.source),
+  communityMapIdx: index("places_community_map_idx").on(table.source, table.latitude, table.longitude),
 }));
 
 // Table des vérifications de lieux (confirmations et signalements)
@@ -1002,6 +1003,48 @@ export const placeVerifications = pgTable("place_verifications", {
   userIdIdx: index("place_verifications_user_id_idx").on(table.userId),
   ipIdx: index("place_verifications_ip_idx").on(table.ipAddress),
 }));
+
+export const communityPlaceSubmissionStatuses = [
+  "PENDING",
+  "NEEDS_INFO",
+  "REJECTED",
+  "PUBLISHED",
+] as const;
+
+export const communityPlaceSubmissions = pgTable("community_place_submissions", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  isOwner: boolean("is_owner").notNull().default(false),
+  placeType: text("place_type").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  address: text("address"),
+  ville: text("ville"),
+  quartier: text("quartier"),
+  region: text("region"),
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
+  telephone: text("telephone"),
+  whatsapp: text("whatsapp"),
+  facebookUrl: text("facebook_url"),
+  website: text("website"),
+  email: text("email"),
+  imageUrl: text("image_url"),
+  horaires: text("horaires"),
+  services: text("services"),
+  practicalInfo: text("practical_info"),
+  status: text("status").notNull().default("PENDING"),
+  reviewNote: text("review_note"),
+  reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at"),
+  publishedPlaceId: text("published_place_id").references(() => places.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("community_place_submissions_status_created_idx").on(table.status, table.createdAt),
+  index("community_place_submissions_user_created_idx").on(table.userId, table.createdAt),
+  index("community_place_submissions_place_name_idx").on(table.placeType, table.ville, table.name),
+]);
 
 // Offres concrètes publiées par une source identifiable. Une offre n'est jamais
 // transformée automatiquement en lieu : placeId est uniquement une association.
@@ -1073,6 +1116,18 @@ export const insertPlaceVerificationSchema = createInsertSchema(placeVerificatio
   createdAt: true,
 });
 
+export const insertCommunityPlaceSubmissionSchema = createInsertSchema(communityPlaceSubmissions).omit({
+  id: true,
+  userId: true,
+  status: true,
+  reviewNote: true,
+  reviewedBy: true,
+  reviewedAt: true,
+  publishedPlaceId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertOfferSchema = createInsertSchema(offers, {
   title: z.string().min(3).max(160),
   description: z.string().min(3).max(4000),
@@ -1106,6 +1161,8 @@ export type InsertPlace = z.infer<typeof insertPlaceSchema>;
 export type Place = typeof places.$inferSelect;
 export type InsertPlaceVerification = z.infer<typeof insertPlaceVerificationSchema>;
 export type PlaceVerification = typeof placeVerifications.$inferSelect;
+export type InsertCommunityPlaceSubmission = z.infer<typeof insertCommunityPlaceSubmissionSchema>;
+export type CommunityPlaceSubmission = typeof communityPlaceSubmissions.$inferSelect;
 export type InsertOffer = z.infer<typeof insertOfferSchema>;
 export type Offer = typeof offers.$inferSelect;
 export type InsertPracticalConfirmation = z.infer<typeof insertPracticalConfirmationSchema>;

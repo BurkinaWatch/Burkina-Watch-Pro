@@ -63,3 +63,403 @@ export const RecordPracticalConfirmationResponse = zod.object({
 })
 
 
+/**
+ * @summary Submit a user-proposed establishment for moderation
+ */
+export const createCommunityPlaceSubmissionBodyNameMin = 2;
+export const createCommunityPlaceSubmissionBodyNameMax = 160;
+
+export const createCommunityPlaceSubmissionBodyDescriptionMax = 2000;
+
+export const createCommunityPlaceSubmissionBodyAddressMax = 300;
+
+export const createCommunityPlaceSubmissionBodyVilleMax = 120;
+
+export const createCommunityPlaceSubmissionBodyQuartierMax = 120;
+
+export const createCommunityPlaceSubmissionBodyRegionMax = 120;
+
+export const createCommunityPlaceSubmissionBodyLatitudeMin = 9.4;
+export const createCommunityPlaceSubmissionBodyLatitudeMax = 15.1;
+
+export const createCommunityPlaceSubmissionBodyLongitudeMin = -5.5;
+export const createCommunityPlaceSubmissionBodyLongitudeMax = 2.4;
+
+export const createCommunityPlaceSubmissionBodyTelephoneMax = 40;
+
+export const createCommunityPlaceSubmissionBodyWhatsappMax = 40;
+
+export const createCommunityPlaceSubmissionBodyFacebookUrlMax = 500;
+
+export const createCommunityPlaceSubmissionBodyWebsiteMax = 500;
+
+export const createCommunityPlaceSubmissionBodyEmailMax = 254;
+
+export const createCommunityPlaceSubmissionBodyImageUrlMax = 2000;
+
+export const createCommunityPlaceSubmissionBodyHorairesMax = 500;
+
+export const createCommunityPlaceSubmissionBodyServicesMax = 1000;
+
+export const createCommunityPlaceSubmissionBodyPracticalInfoMax = 1000;
+
+
+
+export const CreateCommunityPlaceSubmissionBody = zod.object({
+  "isOwner": zod.boolean().optional(),
+  "placeType": zod.enum(['shop', 'restaurant', 'pharmacy', 'fuel', 'marketplace', 'hotel', 'bank', 'hospital', 'clinic', 'university', 'college', 'cinema', 'place_of_worship', 'bus_station', 'cemetery', 'mobile_phone', 'beauty', 'professional_service', 'other']),
+  "name": zod.string().min(createCommunityPlaceSubmissionBodyNameMin).max(createCommunityPlaceSubmissionBodyNameMax),
+  "description": zod.string().max(createCommunityPlaceSubmissionBodyDescriptionMax).optional(),
+  "address": zod.string().max(createCommunityPlaceSubmissionBodyAddressMax).optional(),
+  "ville": zod.string().max(createCommunityPlaceSubmissionBodyVilleMax).optional(),
+  "quartier": zod.string().max(createCommunityPlaceSubmissionBodyQuartierMax).optional(),
+  "region": zod.string().max(createCommunityPlaceSubmissionBodyRegionMax).optional(),
+  "latitude": zod.number().min(createCommunityPlaceSubmissionBodyLatitudeMin).max(createCommunityPlaceSubmissionBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(createCommunityPlaceSubmissionBodyLongitudeMin).max(createCommunityPlaceSubmissionBodyLongitudeMax).nullish(),
+  "telephone": zod.string().max(createCommunityPlaceSubmissionBodyTelephoneMax).optional(),
+  "whatsapp": zod.string().max(createCommunityPlaceSubmissionBodyWhatsappMax).optional(),
+  "facebookUrl": zod.string().url().max(createCommunityPlaceSubmissionBodyFacebookUrlMax).optional(),
+  "website": zod.string().url().max(createCommunityPlaceSubmissionBodyWebsiteMax).optional(),
+  "email": zod.string().email().max(createCommunityPlaceSubmissionBodyEmailMax).optional(),
+  "imageUrl": zod.string().url().max(createCommunityPlaceSubmissionBodyImageUrlMax).optional(),
+  "horaires": zod.string().max(createCommunityPlaceSubmissionBodyHorairesMax).optional(),
+  "services": zod.string().max(createCommunityPlaceSubmissionBodyServicesMax).optional(),
+  "practicalInfo": zod.string().max(createCommunityPlaceSubmissionBodyPracticalInfoMax).optional()
+})
+
+export const CreateCommunityPlaceSubmissionResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "isOwner": zod.boolean(),
+  "placeType": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "telephone": zod.string().nullish(),
+  "whatsapp": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "horaires": zod.string().nullish(),
+  "services": zod.string().nullish(),
+  "practicalInfo": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "publishedPlaceId": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List the authenticated user's establishment proposals
+ */
+export const GetMyCommunityPlaceSubmissionsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "isOwner": zod.boolean(),
+  "placeType": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "telephone": zod.string().nullish(),
+  "whatsapp": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "horaires": zod.string().nullish(),
+  "services": zod.string().nullish(),
+  "practicalInfo": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "publishedPlaceId": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetMyCommunityPlaceSubmissionsResponse = zod.array(GetMyCommunityPlaceSubmissionsResponseItem)
+
+
+/**
+ * @summary Update an establishment proposal that is awaiting review
+ */
+export const UpdateCommunityPlaceSubmissionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCommunityPlaceSubmissionBodyNameMin = 2;
+export const updateCommunityPlaceSubmissionBodyNameMax = 160;
+
+export const updateCommunityPlaceSubmissionBodyDescriptionMax = 2000;
+
+export const updateCommunityPlaceSubmissionBodyAddressMax = 300;
+
+export const updateCommunityPlaceSubmissionBodyVilleMax = 120;
+
+export const updateCommunityPlaceSubmissionBodyQuartierMax = 120;
+
+export const updateCommunityPlaceSubmissionBodyRegionMax = 120;
+
+export const updateCommunityPlaceSubmissionBodyLatitudeMin = 9.4;
+export const updateCommunityPlaceSubmissionBodyLatitudeMax = 15.1;
+
+export const updateCommunityPlaceSubmissionBodyLongitudeMin = -5.5;
+export const updateCommunityPlaceSubmissionBodyLongitudeMax = 2.4;
+
+export const updateCommunityPlaceSubmissionBodyTelephoneMax = 40;
+
+export const updateCommunityPlaceSubmissionBodyWhatsappMax = 40;
+
+export const updateCommunityPlaceSubmissionBodyFacebookUrlMax = 500;
+
+export const updateCommunityPlaceSubmissionBodyWebsiteMax = 500;
+
+export const updateCommunityPlaceSubmissionBodyEmailMax = 254;
+
+export const updateCommunityPlaceSubmissionBodyImageUrlMax = 2000;
+
+export const updateCommunityPlaceSubmissionBodyHorairesMax = 500;
+
+export const updateCommunityPlaceSubmissionBodyServicesMax = 1000;
+
+export const updateCommunityPlaceSubmissionBodyPracticalInfoMax = 1000;
+
+
+
+export const UpdateCommunityPlaceSubmissionBody = zod.object({
+  "isOwner": zod.boolean().optional(),
+  "placeType": zod.enum(['shop', 'restaurant', 'pharmacy', 'fuel', 'marketplace', 'hotel', 'bank', 'hospital', 'clinic', 'university', 'college', 'cinema', 'place_of_worship', 'bus_station', 'cemetery', 'mobile_phone', 'beauty', 'professional_service', 'other']),
+  "name": zod.string().min(updateCommunityPlaceSubmissionBodyNameMin).max(updateCommunityPlaceSubmissionBodyNameMax),
+  "description": zod.string().max(updateCommunityPlaceSubmissionBodyDescriptionMax).optional(),
+  "address": zod.string().max(updateCommunityPlaceSubmissionBodyAddressMax).optional(),
+  "ville": zod.string().max(updateCommunityPlaceSubmissionBodyVilleMax).optional(),
+  "quartier": zod.string().max(updateCommunityPlaceSubmissionBodyQuartierMax).optional(),
+  "region": zod.string().max(updateCommunityPlaceSubmissionBodyRegionMax).optional(),
+  "latitude": zod.number().min(updateCommunityPlaceSubmissionBodyLatitudeMin).max(updateCommunityPlaceSubmissionBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(updateCommunityPlaceSubmissionBodyLongitudeMin).max(updateCommunityPlaceSubmissionBodyLongitudeMax).nullish(),
+  "telephone": zod.string().max(updateCommunityPlaceSubmissionBodyTelephoneMax).optional(),
+  "whatsapp": zod.string().max(updateCommunityPlaceSubmissionBodyWhatsappMax).optional(),
+  "facebookUrl": zod.string().url().max(updateCommunityPlaceSubmissionBodyFacebookUrlMax).optional(),
+  "website": zod.string().url().max(updateCommunityPlaceSubmissionBodyWebsiteMax).optional(),
+  "email": zod.string().email().max(updateCommunityPlaceSubmissionBodyEmailMax).optional(),
+  "imageUrl": zod.string().url().max(updateCommunityPlaceSubmissionBodyImageUrlMax).optional(),
+  "horaires": zod.string().max(updateCommunityPlaceSubmissionBodyHorairesMax).optional(),
+  "services": zod.string().max(updateCommunityPlaceSubmissionBodyServicesMax).optional(),
+  "practicalInfo": zod.string().max(updateCommunityPlaceSubmissionBodyPracticalInfoMax).optional()
+})
+
+export const UpdateCommunityPlaceSubmissionResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "isOwner": zod.boolean(),
+  "placeType": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "telephone": zod.string().nullish(),
+  "whatsapp": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "horaires": zod.string().nullish(),
+  "services": zod.string().nullish(),
+  "practicalInfo": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "publishedPlaceId": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Find similar published places before submission
+ */
+export const findCommunityPlaceDuplicatesQueryNameMin = 2;
+export const findCommunityPlaceDuplicatesQueryNameMax = 160;
+
+export const findCommunityPlaceDuplicatesQueryPlaceTypeMin = 2;
+export const findCommunityPlaceDuplicatesQueryPlaceTypeMax = 80;
+
+export const findCommunityPlaceDuplicatesQueryVilleMax = 120;
+
+export const findCommunityPlaceDuplicatesQueryTelephoneMax = 40;
+
+export const findCommunityPlaceDuplicatesQueryLatitudeMin = 9.4;
+export const findCommunityPlaceDuplicatesQueryLatitudeMax = 15.1;
+
+export const findCommunityPlaceDuplicatesQueryLongitudeMin = -5.5;
+export const findCommunityPlaceDuplicatesQueryLongitudeMax = 2.4;
+
+
+
+export const FindCommunityPlaceDuplicatesQueryParams = zod.object({
+  "name": zod.coerce.string().min(findCommunityPlaceDuplicatesQueryNameMin).max(findCommunityPlaceDuplicatesQueryNameMax),
+  "placeType": zod.coerce.string().min(findCommunityPlaceDuplicatesQueryPlaceTypeMin).max(findCommunityPlaceDuplicatesQueryPlaceTypeMax),
+  "ville": zod.coerce.string().max(findCommunityPlaceDuplicatesQueryVilleMax).optional(),
+  "telephone": zod.coerce.string().max(findCommunityPlaceDuplicatesQueryTelephoneMax).optional(),
+  "latitude": zod.coerce.number().min(findCommunityPlaceDuplicatesQueryLatitudeMin).max(findCommunityPlaceDuplicatesQueryLatitudeMax).optional(),
+  "longitude": zod.coerce.number().min(findCommunityPlaceDuplicatesQueryLongitudeMin).max(findCommunityPlaceDuplicatesQueryLongitudeMax).optional()
+})
+
+export const FindCommunityPlaceDuplicatesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "placeType": zod.string(),
+  "address": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "latitude": zod.string(),
+  "longitude": zod.string(),
+  "source": zod.string()
+})
+export const FindCommunityPlaceDuplicatesResponse = zod.array(FindCommunityPlaceDuplicatesResponseItem)
+
+
+/**
+ * @summary Get published community places inside map bounds
+ */
+export const getCommunityPlacesForMapQuerySouthMin = -90;
+export const getCommunityPlacesForMapQuerySouthMax = 90;
+
+export const getCommunityPlacesForMapQueryWestMin = -180;
+export const getCommunityPlacesForMapQueryWestMax = 180;
+
+export const getCommunityPlacesForMapQueryNorthMin = -90;
+export const getCommunityPlacesForMapQueryNorthMax = 90;
+
+export const getCommunityPlacesForMapQueryEastMin = -180;
+export const getCommunityPlacesForMapQueryEastMax = 180;
+
+
+
+export const GetCommunityPlacesForMapQueryParams = zod.object({
+  "south": zod.coerce.number().min(getCommunityPlacesForMapQuerySouthMin).max(getCommunityPlacesForMapQuerySouthMax),
+  "west": zod.coerce.number().min(getCommunityPlacesForMapQueryWestMin).max(getCommunityPlacesForMapQueryWestMax),
+  "north": zod.coerce.number().min(getCommunityPlacesForMapQueryNorthMin).max(getCommunityPlacesForMapQueryNorthMax),
+  "east": zod.coerce.number().min(getCommunityPlacesForMapQueryEastMin).max(getCommunityPlacesForMapQueryEastMax)
+})
+
+export const GetCommunityPlacesForMapResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "placeType": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "address": zod.string().nullish(),
+  "source": zod.string()
+})
+export const GetCommunityPlacesForMapResponse = zod.array(GetCommunityPlacesForMapResponseItem)
+
+
+/**
+ * @summary List establishment proposals for administrators
+ */
+export const ListCommunityPlaceSubmissionsForModerationQueryParams = zod.object({
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED', 'ALL']).optional()
+})
+
+export const ListCommunityPlaceSubmissionsForModerationResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "isOwner": zod.boolean(),
+  "placeType": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "telephone": zod.string().nullish(),
+  "whatsapp": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "horaires": zod.string().nullish(),
+  "services": zod.string().nullish(),
+  "practicalInfo": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "publishedPlaceId": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListCommunityPlaceSubmissionsForModerationResponse = zod.array(ListCommunityPlaceSubmissionsForModerationResponseItem)
+
+
+/**
+ * @summary Approve, reject, or request more information for a proposal
+ */
+export const ModerateCommunityPlaceSubmissionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const moderateCommunityPlaceSubmissionBodyReviewNoteMax = 1000;
+
+
+
+export const ModerateCommunityPlaceSubmissionBody = zod.object({
+  "status": zod.enum(['NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().max(moderateCommunityPlaceSubmissionBodyReviewNoteMax).nullish()
+})
+
+export const ModerateCommunityPlaceSubmissionResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "isOwner": zod.boolean(),
+  "placeType": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "ville": zod.string().nullish(),
+  "quartier": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "telephone": zod.string().nullish(),
+  "whatsapp": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "horaires": zod.string().nullish(),
+  "services": zod.string().nullish(),
+  "practicalInfo": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'NEEDS_INFO', 'REJECTED', 'PUBLISHED']),
+  "reviewNote": zod.string().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "publishedPlaceId": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+

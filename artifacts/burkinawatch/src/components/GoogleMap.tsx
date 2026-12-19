@@ -37,6 +37,15 @@ export interface PlaceMapMarker {
   lng: number;
   title: string;
   address?: string;
+  placeType?: string;
+  source?: string;
+}
+
+export interface MapBounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
 }
 
 interface GoogleMapProps {
@@ -46,6 +55,7 @@ interface GoogleMapProps {
   placeMarkers?: PlaceMapMarker[];
   highlightPlaceId?: string | null;
   onPlaceMarkerClick?: (marker: PlaceMapMarker) => void;
+  onMapBoundsChange?: (bounds: MapBounds) => void;
   centerLat?: number | null;
   centerLng?: number | null;
   heatmapMode?: boolean;
@@ -67,6 +77,28 @@ const categoryColors: Record<Categorie, string> = {
   infrastructure: '#FFD100',
   personne_recherchee: '#D97706'
 };
+
+const placeTypeOptions = [
+  ["shop", "Boutiques et commerces"],
+  ["restaurant", "Restaurants"],
+  ["pharmacy", "Pharmacies"],
+  ["fuel", "Stations-service"],
+  ["marketplace", "Marchés"],
+  ["hotel", "Hôtels"],
+  ["bank", "Banques"],
+  ["hospital", "Établissements de santé"],
+  ["clinic", "Cliniques"],
+  ["university", "Universités"],
+  ["college", "Établissements scolaires"],
+  ["cinema", "Cinémas"],
+  ["place_of_worship", "Lieux de culte"],
+  ["bus_station", "Gares routières"],
+  ["cemetery", "Cimetières"],
+  ["mobile_phone", "Agences de téléphonie"],
+  ["beauty", "Beauté et coiffure"],
+  ["professional_service", "Entreprises et services"],
+  ["other", "Autres établissements"],
+] as const;
 
 const urgencyColors: Record<string, string> = {
   faible: '#22c55e',
@@ -379,6 +411,31 @@ function MapController({ center, zoom, highlightMarkerId, markers, onSelectMarke
   return null;
 }
 
+function MapBoundsListener({ onBoundsChange }: { onBoundsChange?: (bounds: MapBounds) => void }) {
+  const map = useMap();
+  const reportBounds = useCallback(() => {
+    if (!onBoundsChange) return;
+    const bounds = map.getBounds();
+    onBoundsChange({
+      south: bounds.getSouth(),
+      west: bounds.getWest(),
+      north: bounds.getNorth(),
+      east: bounds.getEast(),
+    });
+  }, [map, onBoundsChange]);
+
+  useMapEvents({
+    moveend: reportBounds,
+    zoomend: reportBounds,
+  });
+
+  useEffect(() => {
+    reportBounds();
+  }, [reportBounds]);
+
+  return null;
+}
+
 export default function GoogleMap({
   markers,
   className = '',
@@ -386,6 +443,7 @@ export default function GoogleMap({
   placeMarkers = [],
   highlightPlaceId = null,
   onPlaceMarkerClick,
+  onMapBoundsChange,
   centerLat = null,
   centerLng = null,
   heatmapMode = false,
@@ -447,9 +505,24 @@ export default function GoogleMap({
         });
       });
     });
+    placeMarkers.forEach((place) => {
+      const typeLabel = placeTypeOptions.find(([value]) => value === place.placeType)?.[1] || place.placeType || "";
+      const searchable = `${place.title} ${place.address || ""} ${typeLabel}`.toLocaleLowerCase("fr-FR");
+      if (searchable.includes(query)) {
+        results.push({
+          type: "place",
+          id: place.id,
+          name: place.title,
+          placeType: place.placeType,
+          lat: place.lat,
+          lng: place.lng,
+          address: place.address,
+        });
+      }
+    });
     setSearchResults(results.slice(0, 10));
     setShowSearchResults(true);
-  }, [searchQuery]);
+  }, [searchQuery, placeMarkers]);
 
   const filteredMarkers = useMemo(() => {
     let filtered = markers;
@@ -462,11 +535,29 @@ export default function GoogleMap({
         filtered = filtered.filter(marker => calculateDistance(region.lat, region.lng, marker.lat, marker.lng) <= 100);
       }
     }
-    if (selectedCategory !== "tous") {
+    if (selectedCategory !== "tous" && selectedCategory in categoryColors) {
       filtered = filtered.filter(marker => marker.categorie === selectedCategory);
+    } else if (selectedCategory !== "tous") {
+      filtered = [];
     }
     return filtered;
   }, [markers, radiusFilter, selectedRegion, userLocation, selectedCategory]);
+
+  const filteredPlaceMarkers = useMemo(() => {
+    let filtered = placeMarkers;
+    if (selectedCategory !== "tous") {
+      if (selectedCategory in categoryColors) return [];
+      filtered = filtered.filter((marker) => marker.placeType === selectedCategory);
+    }
+    if (radiusFilter !== null && userLocation) {
+      filtered = filtered.filter((marker) => calculateDistance(userLocation.lat, userLocation.lng, marker.lat, marker.lng) <= radiusFilter);
+    }
+    if (selectedRegion && selectedRegion !== "all") {
+      const region = BURKINA_REGIONS.find((item) => item.name === selectedRegion);
+      if (region) filtered = filtered.filter((marker) => calculateDistance(region.lat, region.lng, marker.lat, marker.lng) <= 100);
+    }
+    return filtered;
+  }, [placeMarkers, selectedCategory, radiusFilter, userLocation, selectedRegion]);
 
   const filteredCount = filteredMarkers.length;
 
@@ -476,12 +567,25 @@ export default function GoogleMap({
   }, []);
 
   const handleSearchResultClick = useCallback((result: any) => {
+    if (result.type === "place") {
+      const marker = placeMarkers.find((place) => place.id === result.id);
+      if (marker) {
+        setSelectedMarker(null);
+        setSelectedPlaceMarker(marker);
+        setSelectedCategory(marker.placeType || "tous");
+      }
+      setMapCenter([result.lat, result.lng]);
+      setMapZoom(15);
+      setSearchQuery('');
+      setShowSearchResults(false);
+      return;
+    }
     setMapCenter([result.lat, result.lng]);
     setMapZoom(12);
     setSelectedRegion(result.region || result.name);
     setSearchQuery('');
     setShowSearchResults(false);
-  }, []);
+  }, [placeMarkers]);
 
   const handleMarkerClick = useCallback((marker: MapMarker) => {
     setSelectedMarker(marker);
@@ -513,7 +617,7 @@ export default function GoogleMap({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
               type="text"
-              placeholder="Rechercher une région, province ou commune..."
+              placeholder="Rechercher un lieu, quartier, région ou commune..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full shadow-lg pl-9 pr-9"
@@ -543,7 +647,12 @@ export default function GoogleMap({
                     <span className="font-semibold">{result.name}</span>
                     {result.province && <span className="text-muted-foreground"> ({result.province})</span>}
                     {result.region && <span className="text-muted-foreground"> - {result.region}</span>}
-                    <p className="text-xs text-muted-foreground">{result.type}</p>
+                    {result.address && <span className="text-muted-foreground"> · {result.address}</span>}
+                    <p className="text-xs text-muted-foreground">
+                      {result.type === "place"
+                        ? placeTypeOptions.find(([value]) => value === result.placeType)?.[1] || "Établissement"
+                        : result.type}
+                    </p>
                   </div>
                 </Button>
               ))}
@@ -611,6 +720,23 @@ export default function GoogleMap({
                     {Object.keys(categoryColors).map(cat => (
                       <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                     ))}
+                    {placeTypeOptions.map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+          {[
+            ["shop", "Boutiques et commerces"],
+            ["restaurant", "Restaurants"],
+            ["pharmacy", "Pharmacies"],
+            ["fuel", "Stations-service"],
+            ["marketplace", "Marchés"],
+            ["hotel", "Hôtels"],
+            ["bank", "Banques"],
+            ["hospital", "Établissements de santé"],
+            ["professional_service", "Entreprises et services"],
+            ["other", "Autres établissements"],
+          ].map(([value, label]) => (
+            <SelectItem key={value} value={value}>{label}</SelectItem>
+          ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -655,6 +781,7 @@ export default function GoogleMap({
           markers={markers}
           onSelectMarker={setSelectedMarker}
         />
+        <MapBoundsListener onBoundsChange={onMapBoundsChange} />
 
         <HeatmapLayer markers={filteredMarkers} show={showHeatmap} />
 
@@ -665,7 +792,7 @@ export default function GoogleMap({
         />
 
         <PlaceMarkerLayer
-          markers={placeMarkers}
+          markers={filteredPlaceMarkers}
           highlightPlaceId={highlightPlaceId}
           onMarkerClick={handlePlaceMarkerClick}
         />
@@ -722,6 +849,16 @@ export default function GoogleMap({
             <div className="p-3 min-w-[220px]" data-testid={`popup-place-${selectedPlaceMarker.id}`}>
               <h3 className="font-semibold text-sm">{selectedPlaceMarker.title}</h3>
               <p className="mt-1 text-xs text-muted-foreground">{selectedPlaceMarker.address || "Lieu BurkinaWatch"}</p>
+              {selectedPlaceMarker.placeType && (
+                <Badge variant="outline" className="mt-2 text-[10px]">
+                  {selectedPlaceMarker.placeType.replaceAll("_", " ")}
+                </Badge>
+              )}
+              {selectedPlaceMarker.source === "COMMUNAUTE" && (
+                <p className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-400">
+                  Référencé par la communauté, en attente de vérification.
+                </p>
+              )}
               <button
                 onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${selectedPlaceMarker.lat},${selectedPlaceMarker.lng}`, "_blank", "noopener,noreferrer")}
                 className="mt-3 text-xs text-primary hover:underline"

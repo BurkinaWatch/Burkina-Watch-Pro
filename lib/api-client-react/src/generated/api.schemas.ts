@@ -70,3 +70,253 @@ export interface PracticalConfirmationSummary {
   state: PracticalConfirmationSummaryState;
 }
 
+export type CommunityPlaceSubmissionInputPlaceType = typeof CommunityPlaceSubmissionInputPlaceType[keyof typeof CommunityPlaceSubmissionInputPlaceType];
+
+
+export const CommunityPlaceSubmissionInputPlaceType = {
+  shop: 'shop',
+  restaurant: 'restaurant',
+  pharmacy: 'pharmacy',
+  fuel: 'fuel',
+  marketplace: 'marketplace',
+  hotel: 'hotel',
+  bank: 'bank',
+  hospital: 'hospital',
+  clinic: 'clinic',
+  university: 'university',
+  college: 'college',
+  cinema: 'cinema',
+  place_of_worship: 'place_of_worship',
+  bus_station: 'bus_station',
+  cemetery: 'cemetery',
+  mobile_phone: 'mobile_phone',
+  beauty: 'beauty',
+  professional_service: 'professional_service',
+  other: 'other',
+} as const;
+
+export interface CommunityPlaceSubmissionInput {
+  isOwner?: boolean;
+  placeType: CommunityPlaceSubmissionInputPlaceType;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 2000 */
+  description?: string;
+  /** @maxLength 300 */
+  address?: string;
+  /** @maxLength 120 */
+  ville?: string;
+  /** @maxLength 120 */
+  quartier?: string;
+  /** @maxLength 120 */
+  region?: string;
+  /**
+     * @minimum 9.4
+     * @maximum 15.1
+     * @nullable
+     */
+  latitude?: number | null;
+  /**
+     * @minimum -5.5
+     * @maximum 2.4
+     * @nullable
+     */
+  longitude?: number | null;
+  /** @maxLength 40 */
+  telephone?: string;
+  /** @maxLength 40 */
+  whatsapp?: string;
+  /** @maxLength 500 */
+  facebookUrl?: string;
+  /** @maxLength 500 */
+  website?: string;
+  /** @maxLength 254 */
+  email?: string;
+  /** @maxLength 2000 */
+  imageUrl?: string;
+  /** @maxLength 500 */
+  horaires?: string;
+  /** @maxLength 1000 */
+  services?: string;
+  /** @maxLength 1000 */
+  practicalInfo?: string;
+}
+
+export type CommunityPlaceSubmissionStatus = typeof CommunityPlaceSubmissionStatus[keyof typeof CommunityPlaceSubmissionStatus];
+
+
+export const CommunityPlaceSubmissionStatus = {
+  PENDING: 'PENDING',
+  NEEDS_INFO: 'NEEDS_INFO',
+  REJECTED: 'REJECTED',
+  PUBLISHED: 'PUBLISHED',
+} as const;
+
+export interface CommunityPlaceSubmission {
+  id: string;
+  /** @nullable */
+  userId?: string | null;
+  isOwner: boolean;
+  placeType: string;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  ville?: string | null;
+  /** @nullable */
+  quartier?: string | null;
+  /** @nullable */
+  region?: string | null;
+  /** @nullable */
+  latitude?: string | null;
+  /** @nullable */
+  longitude?: string | null;
+  /** @nullable */
+  telephone?: string | null;
+  /** @nullable */
+  whatsapp?: string | null;
+  /** @nullable */
+  facebookUrl?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  horaires?: string | null;
+  /** @nullable */
+  services?: string | null;
+  /** @nullable */
+  practicalInfo?: string | null;
+  status: CommunityPlaceSubmissionStatus;
+  /** @nullable */
+  reviewNote?: string | null;
+  /** @nullable */
+  reviewedBy?: string | null;
+  /** @nullable */
+  reviewedAt?: string | null;
+  /** @nullable */
+  publishedPlaceId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CommunityPlaceModerationInputStatus = typeof CommunityPlaceModerationInputStatus[keyof typeof CommunityPlaceModerationInputStatus];
+
+
+export const CommunityPlaceModerationInputStatus = {
+  NEEDS_INFO: 'NEEDS_INFO',
+  REJECTED: 'REJECTED',
+  PUBLISHED: 'PUBLISHED',
+} as const;
+
+export interface CommunityPlaceModerationInput {
+  status: CommunityPlaceModerationInputStatus;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  reviewNote?: string | null;
+}
+
+export interface CommunityPlaceDuplicate {
+  id: string;
+  name: string;
+  placeType: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  quartier?: string | null;
+  /** @nullable */
+  ville?: string | null;
+  latitude: string;
+  longitude: string;
+  source: string;
+}
+
+export interface CommunityPlaceMapItem {
+  id: string;
+  title: string;
+  placeType: string;
+  lat: number;
+  lng: number;
+  /** @nullable */
+  address?: string | null;
+  source: string;
+}
+
+export type FindCommunityPlaceDuplicatesParams = {
+/**
+ * @minLength 2
+ * @maxLength 160
+ */
+name: string;
+/**
+ * @minLength 2
+ * @maxLength 80
+ */
+placeType: string;
+/**
+ * @maxLength 120
+ */
+ville?: string;
+/**
+ * @maxLength 40
+ */
+telephone?: string;
+/**
+ * @minimum 9.4
+ * @maximum 15.1
+ */
+latitude?: number;
+/**
+ * @minimum -5.5
+ * @maximum 2.4
+ */
+longitude?: number;
+};
+
+export type GetCommunityPlacesForMapParams = {
+/**
+ * @minimum -90
+ * @maximum 90
+ */
+south: number;
+/**
+ * @minimum -180
+ * @maximum 180
+ */
+west: number;
+/**
+ * @minimum -90
+ * @maximum 90
+ */
+north: number;
+/**
+ * @minimum -180
+ * @maximum 180
+ */
+east: number;
+};
+
+export type ListCommunityPlaceSubmissionsForModerationParams = {
+status?: ListCommunityPlaceSubmissionsForModerationStatus;
+};
+
+export type ListCommunityPlaceSubmissionsForModerationStatus = typeof ListCommunityPlaceSubmissionsForModerationStatus[keyof typeof ListCommunityPlaceSubmissionsForModerationStatus];
+
+
+export const ListCommunityPlaceSubmissionsForModerationStatus = {
+  PENDING: 'PENDING',
+  NEEDS_INFO: 'NEEDS_INFO',
+  REJECTED: 'REJECTED',
+  PUBLISHED: 'PUBLISHED',
+  ALL: 'ALL',
+} as const;
+
